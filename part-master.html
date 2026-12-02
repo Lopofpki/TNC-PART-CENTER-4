@@ -1,0 +1,880 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PART MASTER | TNC PART CENTER</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,"Segoe UI",sans-serif;
+    background:#f3f5f9;
+    color:#172033;
+}
+header{
+    background:#14233d;
+    color:white;
+    padding:22px 5%;
+}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#bdc9dc;font-size:13px}
+main{max-width:1350px;margin:26px auto;padding:0 18px}
+.card{
+    background:white;
+    border-radius:13px;
+    padding:21px;
+    margin-bottom:18px;
+    box-shadow:0 3px 15px rgba(0,0,0,.05);
+}
+h2{font-size:18px;margin:0 0 16px}
+h3{font-size:15px;margin:0 0 12px}
+.muted{font-size:13px;color:#778197;line-height:1.7}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+}
+.stat{
+    padding:16px;
+    background:#f5f7fb;
+    border-radius:10px;
+}
+.stat small{color:#718096}
+.stat strong{display:block;font-size:25px;margin-top:7px}
+.toolbar,.actions{
+    display:flex;
+    gap:9px;
+    flex-wrap:wrap;
+    align-items:center;
+}
+input,select{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid #d7deea;
+    border-radius:8px;
+    font-size:13px;
+    outline:none;
+    background:white;
+}
+input:focus,select:focus{border-color:#2563eb}
+.toolbar input{flex:1;min-width:220px}
+button{
+    border:0;
+    border-radius:8px;
+    padding:11px 16px;
+    font-size:13px;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#2563eb;color:white}
+.success{background:#059669;color:white}
+.secondary{background:#e8edf5;color:#26344c}
+.danger{background:#fee2e2;color:#b91c1c}
+.dark{background:#14233d;color:white}
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+}
+.field label{
+    display:block;
+    font-size:12px;
+    font-weight:bold;
+    color:#59677e;
+    margin-bottom:7px;
+}
+.field input{min-width:0}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:700px;font-size:13px}
+th,td{
+    padding:12px;
+    text-align:left;
+    border-bottom:1px solid #e8edf3;
+}
+th{background:#f3f6fb;color:#53627a;white-space:nowrap}
+tbody tr:hover{background:#f8faff}
+.badge{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+}
+.active{background:#dcfce7;color:#15803d}
+.inactive{background:#fee2e2;color:#b91c1c}
+.count{background:#e8efff;color:#2454b8}
+.status{
+    padding:12px 15px;
+    border-radius:9px;
+    background:#eff6ff;
+    color:#1d4ed8;
+    font-size:13px;
+    line-height:1.7;
+    white-space:pre-wrap;
+}
+.status.error{background:#fef2f2;color:#b91c1c}
+.status.ok{background:#ecfdf5;color:#047857}
+.layout{
+    display:grid;
+    grid-template-columns: minmax(0,1fr) minmax(340px,.85fr);
+    gap:18px;
+    align-items:start;
+}
+.part-row{cursor:pointer}
+.part-row.selected{background:#eff6ff}
+.detail-empty{
+    text-align:center;
+    color:#8993a5;
+    padding:45px 10px;
+    font-size:13px;
+}
+.process-item{
+    border:1px solid #e5eaf1;
+    border-radius:10px;
+    padding:13px;
+    margin-bottom:10px;
+}
+.process-top{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    align-items:center;
+}
+.process-name{font-weight:bold;font-size:14px}
+.process-meta{font-size:11px;color:#8290a5;margin-top:5px}
+.qr-count{font-size:11px;color:#059669;margin-top:8px}
+.hidden{display:none!important}
+@media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .form-grid{grid-template-columns:1fr}
+    .card{padding:16px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>TNC PART CENTER</h1>
+    <p>PART MASTER | จัดการข้อมูล PART และ PROCESS กลาง</p>
+</header>
+
+<main>
+
+<section class="card">
+    <h2>PART MASTER DASHBOARD</h2>
+
+    <div class="stats">
+        <div class="stat">
+            <small>PART ทั้งหมด</small>
+            <strong id="totalParts">0</strong>
+        </div>
+        <div class="stat">
+            <small>PROCESS ทั้งหมด</small>
+            <strong id="totalProcesses">0</strong>
+        </div>
+        <div class="stat">
+            <small>PART ที่ใช้งาน</small>
+            <strong id="activeParts">0</strong>
+        </div>
+        <div class="stat">
+            <small>QR ทั้งหมด</small>
+            <strong id="totalQR">0</strong>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <h2>เพิ่ม PART ใหม่</h2>
+    <p class="muted">
+        เพิ่มข้อมูล PART MASTER ก่อน จากนั้นเลือก PART เพื่อเพิ่ม PROCESS
+    </p>
+
+    <form id="partForm">
+        <div class="form-grid">
+            <div class="field">
+                <label>CUSTOMER *</label>
+                <input id="customerInput" required placeholder="เช่น ATH">
+            </div>
+            <div class="field">
+                <label>PART NO *</label>
+                <input id="partNoInput" required placeholder="PART NO" autocomplete="off">
+            </div>
+            <div class="field">
+                <label>PART NAME</label>
+                <input id="partNameInput" placeholder="PART NAME">
+            </div>
+        </div>
+
+        <div class="actions" style="margin-top:15px">
+            <button class="success" type="submit" id="addPartBtn">+ เพิ่ม PART</button>
+            <button class="secondary" type="reset">ล้างข้อมูล</button>
+        </div>
+    </form>
+</section>
+
+<div class="layout">
+
+    <section class="card">
+        <h2>รายการ PART MASTER</h2>
+
+        <div class="toolbar" style="margin-bottom:15px">
+            <input id="searchInput" placeholder="ค้นหา CUSTOMER / PART NO / PART NAME">
+            <select id="activeFilter" style="max-width:150px">
+                <option value="ALL">ทั้งหมด</option>
+                <option value="ACTIVE">ใช้งาน</option>
+                <option value="INACTIVE">ปิดใช้งาน</option>
+            </select>
+            <button class="primary" id="refreshBtn">รีเฟรช</button>
+        </div>
+
+        <div id="mainStatus" class="status">กำลังโหลดข้อมูล...</div>
+
+        <div class="table-wrap" style="margin-top:15px">
+            <table>
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>CUSTOMER</th>
+                        <th>PART NO</th>
+                        <th>PART NAME</th>
+                        <th>PROCESS</th>
+                        <th>STATUS</th>
+                    </tr>
+                </thead>
+                <tbody id="partTable"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>รายละเอียด PART / PROCESS</h2>
+
+        <div id="detailEmpty" class="detail-empty">
+            เลือก PART จากตารางด้านซ้ายเพื่อดูรายละเอียด
+        </div>
+
+        <div id="detailContent" class="hidden">
+
+            <div style="background:#f5f7fb;padding:15px;border-radius:10px">
+                <div class="muted" id="detailCustomer"></div>
+                <h3 id="detailPartNo" style="font-size:20px;margin:7px 0"></h3>
+                <div class="muted" id="detailPartName"></div>
+                <div class="actions" style="margin-top:12px">
+                    <button class="secondary" id="editPartBtn">แก้ไข PART</button>
+                    <button class="danger" id="togglePartBtn">ปิดใช้งาน PART</button>
+                </div>
+            </div>
+
+            <div id="editPartPanel" class="hidden" style="margin-top:15px">
+                <h3>แก้ไขข้อมูล PART</h3>
+                <form id="editPartForm">
+                    <div class="field">
+                        <label>CUSTOMER</label>
+                        <input id="editCustomer" required>
+                    </div>
+                    <div class="field" style="margin-top:10px">
+                        <label>PART NO</label>
+                        <input id="editPartNo" required>
+                    </div>
+                    <div class="field" style="margin-top:10px">
+                        <label>PART NAME</label>
+                        <input id="editPartName">
+                    </div>
+                    <div class="actions" style="margin-top:12px">
+                        <button class="success" type="submit">บันทึก</button>
+                        <button class="secondary" type="button" id="cancelEditPart">ยกเลิก</button>
+                    </div>
+                </form>
+            </div>
+
+            <hr style="border:0;border-top:1px solid #e8edf3;margin:20px 0">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <h3>PROCESS LIST</h3>
+                <span class="badge count" id="processCountBadge">0 PROCESS</span>
+            </div>
+
+            <form id="processForm" style="margin:15px 0">
+                <div class="field">
+                    <label>ชื่อ PROCESS ใหม่ *</label>
+                    <input id="processNameInput" required placeholder="เช่น Progressive Die">
+                </div>
+                <div class="actions" style="margin-top:10px">
+                    <button class="primary" type="submit" id="addProcessBtn">+ เพิ่ม PROCESS</button>
+                </div>
+                <p class="muted">
+                    ระบบกำหนดลำดับต่อจาก PROCESS ล่าสุดโดยอัตโนมัติ
+                </p>
+            </form>
+
+            <div id="processList"></div>
+
+        </div>
+    </section>
+
+</div>
+
+<section class="card">
+    <h2>เมนูระบบ</h2>
+    <div class="actions">
+        <button class="dark" onclick="location.href='index.html'">หน้าหลัก</button>
+        <button class="secondary" onclick="location.href='import-excel.html'">Import Excel</button>
+        <button class="secondary" onclick="location.href='qr-center.html'">QR Center</button>
+    </div>
+</section>
+
+</main>
+
+<script>
+// ==========================================
+// SUPABASE CONFIG
+// ==========================================
+
+const SUPABASE_URL = "ใส่_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "ใส่_SUPABASE_ANON_KEY";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+// ==========================================
+// STATE
+// ==========================================
+
+let parts = [];
+let selectedPartId = null;
+
+const $ = id => document.getElementById(id);
+
+function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[c]);
+}
+
+function showStatus(message,type="") {
+    $("mainStatus").textContent = message;
+    $("mainStatus").className = "status " + type;
+}
+
+function getSelectedPart() {
+    return parts.find(p => String(p.id) === String(selectedPartId));
+}
+
+// ==========================================
+// LOAD PARTS
+// ==========================================
+
+async function loadParts() {
+    showStatus("กำลังโหลดข้อมูลจาก Supabase...");
+
+    try {
+        const {data,error} = await db
+            .from("tnc_parts")
+            .select(`
+                id,
+                customer,
+                part_no,
+                part_name,
+                sort_order,
+                active,
+                tnc_processes (
+                    id,
+                    process_order,
+                    process_name,
+                    active,
+                    tnc_qr_codes (
+                        id,
+                        qr_type,
+                        active
+                    )
+                )
+            `)
+            .order("sort_order",{ascending:true})
+            .order("part_no",{ascending:true});
+
+        if (error) throw error;
+
+        parts = data || [];
+
+        updateDashboard();
+        renderParts();
+
+        if (selectedPartId) {
+            const selected = getSelectedPart();
+
+            if (selected) renderDetail(selected);
+            else clearDetail();
+        }
+
+        showStatus(`โหลดข้อมูลสำเร็จ ${parts.length.toLocaleString()} PART`,"ok");
+
+    } catch(error) {
+        console.error(error);
+        showStatus("โหลดข้อมูลไม่สำเร็จ: " + error.message,"error");
+    }
+}
+
+// ==========================================
+// DASHBOARD
+// ==========================================
+
+function updateDashboard() {
+    let processCount = 0;
+    let qrCount = 0;
+
+    parts.forEach(part => {
+        (part.tnc_processes || []).forEach(process => {
+            processCount++;
+            qrCount += (process.tnc_qr_codes || []).length;
+        });
+    });
+
+    $("totalParts").textContent = parts.length.toLocaleString();
+    $("totalProcesses").textContent = processCount.toLocaleString();
+    $("activeParts").textContent =
+        parts.filter(p => p.active).length.toLocaleString();
+    $("totalQR").textContent = qrCount.toLocaleString();
+}
+
+// ==========================================
+// PART TABLE
+// ==========================================
+
+function renderParts() {
+    const keyword = $("searchInput").value.trim().toLowerCase();
+    const filter = $("activeFilter").value;
+
+    const filtered = parts.filter(part => {
+        const text = [
+            part.customer,
+            part.part_no,
+            part.part_name
+        ].join(" ").toLowerCase();
+
+        const matchesText = text.includes(keyword);
+        const matchesStatus =
+            filter === "ALL" ||
+            (filter === "ACTIVE" && part.active) ||
+            (filter === "INACTIVE" && !part.active);
+
+        return matchesText && matchesStatus;
+    });
+
+    $("partTable").innerHTML = "";
+
+    filtered.forEach((part,index) => {
+        const processCount = (part.tnc_processes || []).length;
+        const tr = document.createElement("tr");
+
+        tr.className = "part-row" +
+            (String(part.id) === String(selectedPartId) ? " selected" : "");
+
+        tr.innerHTML = `
+            <td>${index+1}</td>
+            <td>${esc(part.customer)}</td>
+            <td><strong>${esc(part.part_no)}</strong></td>
+            <td>${esc(part.part_name || "-")}</td>
+            <td><span class="badge count">${processCount}</span></td>
+            <td>
+                <span class="badge ${part.active ? "active":"inactive"}">
+                    ${part.active ? "ACTIVE":"INACTIVE"}
+                </span>
+            </td>
+        `;
+
+        tr.addEventListener("click",() => {
+            selectedPartId = part.id;
+            renderParts();
+            renderDetail(part);
+        });
+
+        $("partTable").appendChild(tr);
+    });
+
+    if (!filtered.length) {
+        $("partTable").innerHTML =
+            `<tr><td colspan="6" style="text-align:center;padding:30px">ไม่พบข้อมูล PART</td></tr>`;
+    }
+}
+
+// ==========================================
+// PART DETAIL
+// ==========================================
+
+function renderDetail(part) {
+    $("detailEmpty").classList.add("hidden");
+    $("detailContent").classList.remove("hidden");
+    $("editPartPanel").classList.add("hidden");
+
+    $("detailCustomer").textContent = "CUSTOMER: " + part.customer;
+    $("detailPartNo").textContent = part.part_no;
+    $("detailPartName").textContent = part.part_name || "-";
+
+    $("togglePartBtn").textContent =
+        part.active ? "ปิดใช้งาน PART" : "เปิดใช้งาน PART";
+
+    $("togglePartBtn").className =
+        part.active ? "danger" : "success";
+
+    $("editCustomer").value = part.customer;
+    $("editPartNo").value = part.part_no;
+    $("editPartName").value = part.part_name || "";
+
+    const processes = [...(part.tnc_processes || [])]
+        .sort((a,b) => a.process_order - b.process_order);
+
+    $("processCountBadge").textContent =
+        processes.length + " PROCESS";
+
+    $("processList").innerHTML = "";
+
+    if (!processes.length) {
+        $("processList").innerHTML =
+            `<div class="detail-empty">ยังไม่มี PROCESS สำหรับ PART นี้</div>`;
+    }
+
+    processes.forEach(process => {
+        const qrList = process.tnc_qr_codes || [];
+
+        const card = document.createElement("div");
+        card.className = "process-item";
+
+        card.innerHTML = `
+            <div class="process-top">
+                <div>
+                    <div class="process-name">
+                        ${process.process_order}. ${esc(process.process_name)}
+                    </div>
+                    <div class="process-meta">PROCESS ID: ${process.id}</div>
+                </div>
+
+                <span class="badge ${process.active ? "active":"inactive"}">
+                    ${process.active ? "ACTIVE":"INACTIVE"}
+                </span>
+            </div>
+
+            <div class="qr-count">
+                QR CODE: ${qrList.filter(q => q.active).length} / 3
+                &nbsp;| REPORT / PM / SPARE
+            </div>
+
+            <div class="actions" style="margin-top:12px">
+                <button class="secondary edit-process-btn">แก้ไขชื่อ</button>
+                <button class="${process.active ? "danger":"success"} toggle-process-btn">
+                    ${process.active ? "ปิดใช้งาน":"เปิดใช้งาน"}
+                </button>
+            </div>
+        `;
+
+        card.querySelector(".edit-process-btn").addEventListener("click",() => {
+            editProcess(process);
+        });
+
+        card.querySelector(".toggle-process-btn").addEventListener("click",() => {
+            toggleProcess(process);
+        });
+
+        $("processList").appendChild(card);
+    });
+
+    $("processForm").querySelector("button[type=submit]").disabled =
+        !part.active;
+}
+
+// ==========================================
+// ADD PART
+// ==========================================
+
+$("partForm").addEventListener("submit",async event => {
+    event.preventDefault();
+
+    const customer = $("customerInput").value.trim();
+    const partNo = $("partNoInput").value.trim();
+    const partName = $("partNameInput").value.trim();
+
+    if (!customer || !partNo) return;
+
+    $("addPartBtn").disabled = true;
+
+    try {
+        const duplicate = parts.find(p =>
+            p.customer.toLowerCase() === customer.toLowerCase() &&
+            p.part_no.toLowerCase() === partNo.toLowerCase()
+        );
+
+        if (duplicate) {
+            throw new Error("พบ PART นี้ใน CUSTOMER เดียวกันแล้ว");
+        }
+
+        const {data,error} = await db
+            .from("tnc_parts")
+            .insert({
+                customer,
+                part_no:partNo,
+                part_name:partName || null,
+                sort_order:parts.length + 1,
+                active:true
+            })
+            .select("id")
+            .single();
+
+        if (error) throw error;
+
+        $("partForm").reset();
+
+        await loadParts();
+
+        selectedPartId = data.id;
+
+        const created = getSelectedPart();
+        if (created) renderDetail(created);
+
+        renderParts();
+
+        alert("เพิ่ม PART เรียบร้อยแล้ว");
+
+    } catch(error) {
+        console.error(error);
+        alert("เพิ่ม PART ไม่สำเร็จ: " + error.message);
+    } finally {
+        $("addPartBtn").disabled = false;
+    }
+});
+
+// ==========================================
+// EDIT PART
+// ==========================================
+
+$("editPartBtn").addEventListener("click",() => {
+    $("editPartPanel").classList.toggle("hidden");
+});
+
+$("cancelEditPart").addEventListener("click",() => {
+    $("editPartPanel").classList.add("hidden");
+});
+
+$("editPartForm").addEventListener("submit",async event => {
+    event.preventDefault();
+
+    const part = getSelectedPart();
+    if (!part) return;
+
+    const customer = $("editCustomer").value.trim();
+    const partNo = $("editPartNo").value.trim();
+    const partName = $("editPartName").value.trim();
+
+    if (!customer || !partNo) return;
+
+    const duplicate = parts.find(p =>
+        String(p.id) !== String(part.id) &&
+        p.customer.toLowerCase() === customer.toLowerCase() &&
+        p.part_no.toLowerCase() === partNo.toLowerCase()
+    );
+
+    if (duplicate) {
+        alert("มี PART NO นี้ใน CUSTOMER เดียวกันแล้ว");
+        return;
+    }
+
+    try {
+        const {error} = await db
+            .from("tnc_parts")
+            .update({
+                customer,
+                part_no:partNo,
+                part_name:partName || null
+            })
+            .eq("id",part.id);
+
+        if (error) throw error;
+
+        await loadParts();
+        $("editPartPanel").classList.add("hidden");
+
+        alert("แก้ไขข้อมูล PART เรียบร้อย");
+
+    } catch(error) {
+        alert("แก้ไขไม่สำเร็จ: " + error.message);
+    }
+});
+
+// ==========================================
+// TOGGLE PART
+// ==========================================
+
+$("togglePartBtn").addEventListener("click",async () => {
+    const part = getSelectedPart();
+    if (!part) return;
+
+    const next = !part.active;
+
+    if (!confirm(
+        `${next ? "เปิดใช้งาน":"ปิดใช้งาน"} PART ${part.part_no} ?`
+    )) return;
+
+    try {
+        const {error} = await db
+            .from("tnc_parts")
+            .update({active:next})
+            .eq("id",part.id);
+
+        if (error) throw error;
+
+        await loadParts();
+
+    } catch(error) {
+        alert("เปลี่ยนสถานะไม่สำเร็จ: " + error.message);
+    }
+});
+
+// ==========================================
+// ADD PROCESS
+// ==========================================
+
+$("processForm").addEventListener("submit",async event => {
+    event.preventDefault();
+
+    const part = getSelectedPart();
+    if (!part || !part.active) return;
+
+    const processName = $("processNameInput").value.trim();
+    if (!processName) return;
+
+    $("addProcessBtn").disabled = true;
+
+    try {
+        const processes = part.tnc_processes || [];
+
+        const nextOrder = processes.length
+            ? Math.max(...processes.map(p => p.process_order)) + 1
+            : 1;
+
+        const {error} = await db
+            .from("tnc_processes")
+            .insert({
+                part_id:part.id,
+                process_order:nextOrder,
+                process_name:processName,
+                active:true
+            });
+
+        if (error) throw error;
+
+        $("processNameInput").value = "";
+
+        await loadParts();
+
+        alert(
+            `เพิ่ม PROCESS ลำดับ ${nextOrder} เรียบร้อย\n` +
+            `ระบบสร้าง QR REPORT / PM / SPARE ให้อัตโนมัติ`
+        );
+
+    } catch(error) {
+        alert("เพิ่ม PROCESS ไม่สำเร็จ: " + error.message);
+    } finally {
+        $("addProcessBtn").disabled = false;
+    }
+});
+
+// ==========================================
+// EDIT PROCESS NAME
+// ==========================================
+
+async function editProcess(process) {
+    const newName = prompt(
+        `แก้ไขชื่อ PROCESS ลำดับ ${process.process_order}`,
+        process.process_name
+    );
+
+    if (newName === null) return;
+
+    const value = newName.trim();
+    if (!value) {
+        alert("ชื่อ PROCESS ห้ามว่าง");
+        return;
+    }
+
+    try {
+        const {error} = await db
+            .from("tnc_processes")
+            .update({process_name:value})
+            .eq("id",process.id);
+
+        if (error) throw error;
+
+        await loadParts();
+
+    } catch(error) {
+        alert("แก้ไข PROCESS ไม่สำเร็จ: " + error.message);
+    }
+}
+
+// ==========================================
+// TOGGLE PROCESS
+// ==========================================
+
+async function toggleProcess(process) {
+    const next = !process.active;
+
+    if (!confirm(
+        `${next ? "เปิดใช้งาน":"ปิดใช้งาน"} PROCESS ${process.process_name} ?`
+    )) return;
+
+    try {
+        const {error} = await db
+            .from("tnc_processes")
+            .update({active:next})
+            .eq("id",process.id);
+
+        if (error) throw error;
+
+        await loadParts();
+
+    } catch(error) {
+        alert("เปลี่ยนสถานะ PROCESS ไม่สำเร็จ: " + error.message);
+    }
+}
+
+// ==========================================
+// CLEAR DETAIL
+// ==========================================
+
+function clearDetail() {
+    selectedPartId = null;
+    $("detailContent").classList.add("hidden");
+    $("detailEmpty").classList.remove("hidden");
+}
+
+// ==========================================
+// EVENTS
+// ==========================================
+
+$("searchInput").addEventListener("input",renderParts);
+$("activeFilter").addEventListener("change",renderParts);
+$("refreshBtn").addEventListener("click",loadParts);
+
+// ==========================================
+// START
+// ==========================================
+
+loadParts();
+
+</script>
+</body>
+</html>
