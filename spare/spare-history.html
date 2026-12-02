@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spare Parts History | TNC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#26384a;font-family:Arial,Tahoma,sans-serif}
+header{background:linear-gradient(115deg,#173653,#214d70);color:white;padding:20px 22px}
+.wrap{max-width:1500px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}.sub{font-size:12px;color:#d4e2ee;margin-top:5px}
+main{max-width:1500px;margin:auto;padding:20px 14px 40px}
+.status{display:none;padding:12px;border-radius:8px;margin-bottom:14px;font-size:13px;white-space:pre-line}
+.status.show{display:block}.error{background:#fff0f0;color:#b83232}.info{background:#eaf3fb;color:#245b89}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:white;border:1px solid #dce5ee;border-radius:11px;box-shadow:0 7px 22px #1736530b}
+.card{padding:15px}.label{font-size:12px;color:#7b8b9b}.value{font-size:25px;font-weight:800;color:#173653;margin-top:7px}
+.panel{overflow:hidden}.panelhead{padding:14px 16px;border-bottom:1px solid #e6edf3;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.panelhead b{font-size:14px;color:#173653}.tools{padding:14px 16px;display:grid;grid-template-columns:minmax(200px,1fr) 150px 150px 150px auto auto;gap:8px;align-items:end}
+label{display:block;font-size:11px;font-weight:700;color:#586b7e;margin-bottom:5px}
+input,select{width:100%;padding:9px 10px;border:1px solid #cdd8e2;border-radius:7px;background:white;font-size:12px}
+button,.btn{border:0;border-radius:7px;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.primary{background:#2878bd;color:white}.soft{background:#edf2f6;color:#40566b}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:900px}
+th{background:#edf3f8;color:#455d73;text-align:left;font-size:11px;padding:11px 9px;white-space:nowrap}
+td{padding:10px 9px;border-bottom:1px solid #edf1f5;font-size:12px;white-space:nowrap}
+tbody tr:hover{background:#f8fbfe}.empty{text-align:center;color:#91a0ae;padding:28px}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:800}
+.in{background:#e8f7ef;color:#147747}.out{background:#fff5df;color:#946200}
+.foot{padding:11px 15px;font-size:11px;color:#7b8b9b}
+@media(max-width:1000px){.tools{grid-template-columns:1fr 1fr 1fr}.tools .search{grid-column:1/-1}}
+@media(max-width:600px){main{padding:12px 8px}.stats{grid-template-columns:1fr 1fr}.tools{grid-template-columns:1fr 1fr}.tools .search{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="wrap head"><div><h1>SPARE PARTS HISTORY</h1><div class="sub">TNC PART CENTER · Stock Movement Records</div></div>
+<a class="btn soft" href="spare-parts.html">← กลับ SPARE PARTS</a></div></header>
+<main>
+<div id="status" class="status"></div>
+<section class="stats">
+ <div class="card"><div class="label">รายการประวัติทั้งหมด</div><div class="value" id="total">-</div></div>
+ <div class="card"><div class="label">IN · รับเข้ารวม</div><div class="value" id="totalIn">-</div></div>
+ <div class="card"><div class="label">OUT · เบิกออกรวม</div><div class="value" id="totalOut">-</div></div>
+</section>
+<section class="panel">
+ <div class="panelhead"><b>ประวัติการเคลื่อนไหวสต็อก</b><span id="loadStatus" style="font-size:11px;color:#7b8b9b">กำลังโหลด...</span></div>
+ <div class="tools">
+  <div class="search"><label>ค้นหา PART NO / CODE / PART NAME / REMARK</label><input id="search" placeholder="พิมพ์คำค้นหา"></div>
+  <div><label>ประเภท</label><select id="type"><option value="ALL">ทั้งหมด</option><option value="IN">IN - รับเข้า</option><option value="OUT">OUT - เบิกออก</option></select></div>
+  <div><label>ตั้งแต่วันที่</label><input id="from" type="date"></div>
+  <div><label>ถึงวันที่</label><input id="to" type="date"></div>
+  <button class="primary" id="refresh">รีเฟรช</button>
+  <button class="soft" id="export">Export Excel</button>
+ </div>
+ <div class="tablewrap"><table>
+  <thead><tr><th>No.</th><th>วันที่</th><th>Customer</th><th>Part No</th><th>CODE</th><th>Part Name</th><th>ประเภท</th><th>จำนวน</th><th>Remark</th><th>บันทึกเมื่อ</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="10" class="empty">กำลังโหลด...</td></tr></tbody>
+ </table></div>
+ <div class="foot" id="count">0 รายการ</div>
+</section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const MOVEMENT_TABLE="spare_stock_movements";
+const MASTER_TABLE="spare_parts_master";
+let movements=[],masters=[];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+const dateText=v=>{if(!v)return "-";const s=String(v).slice(0,10);const a=s.split("-");return a.length===3?`${a[2]}/${a[1]}/${a[0]}`:s;};
+function showError(msg){$("status").className="status show error";$("status").textContent=msg;}
+async function allRows(table,select="*",orderColumn=null){
+ const out=[];const size=1000;
+ for(let from=0;;from+=size){
+  let q=window.TNC.db.from(table).select(select).range(from,from+size-1);
+  if(orderColumn)q=q.order(orderColumn,{ascending:true,nullsFirst:false});
+  const {data,error}=await q;if(error)throw error;
+  out.push(...(data||[]));if(!data||data.length<size)break;
+ }
+ return out;
+}
+function masterFor(no){return masters.find(x=>String(x.part_no||"").trim()===String(no||"").trim())||{};}
+function filtered(){
+ const q=$("search").value.trim().toLowerCase(),type=$("type").value,from=$("from").value,to=$("to").value;
+ return movements.filter(m=>{
+  const master=masterFor(m.part_no),d=String(m.movement_date||"").slice(0,10);
+  const hay=[m.part_no,m.remark,master.customer,master.code,master.part_name].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(type==="ALL"||m.movement_type===type)&&(!from||d>=from)&&(!to||d<=to);
+ });
+}
+function render(){
+ const list=filtered();
+ $("rows").innerHTML=list.length?list.map((m,i)=>{
+  const p=masterFor(m.part_no),isIn=m.movement_type==="IN";
+  return `<tr><td>${i+1}</td><td>${dateText(m.movement_date)}</td><td>${esc(p.customer||"-")}</td><td><b>${esc(m.part_no||"-")}</b></td><td>${esc(p.code||"-")}</td><td>${esc(p.part_name||"-")}</td><td><span class="badge ${isIn?"in":"out"}">${esc(m.movement_type)}</span></td><td>${fmt(m.quantity)}</td><td>${esc(m.remark||"-")}</td><td>${m.created_at?new Date(m.created_at).toLocaleString("th-TH"):"-"}</td></tr>`;
+ }).join(""):`<tr><td colspan="10" class="empty">ไม่พบประวัติที่ตรงกับเงื่อนไข</td></tr>`;
+ $("count").textContent=`แสดง ${fmt(list.length)} จาก ${fmt(movements.length)} รายการ`;
+}
+function updateStats(){
+ $("total").textContent=fmt(movements.length);
+ $("totalIn").textContent=fmt(movements.filter(x=>x.movement_type==="IN").reduce((s,x)=>s+Number(x.quantity||0),0));
+ $("totalOut").textContent=fmt(movements.filter(x=>x.movement_type==="OUT").reduce((s,x)=>s+Number(x.quantity||0),0));
+}
+async function load(){
+ $("loadStatus").textContent="กำลังโหลด...";
+ $("rows").innerHTML='<tr><td colspan="10" class="empty">กำลังโหลด...</td></tr>';
+ try{
+  if(!window.TNC?.db)throw new Error("ไม่พบ TNC Supabase Client ตรวจสอบ ../assets/js/supabase.js");
+  const [m,p]=await Promise.all([
+   allRows(MOVEMENT_TABLE,"*","movement_date"),
+   allRows(MASTER_TABLE,"*","source_excel_row")
+  ]);
+  movements=m.sort((a,b)=>String(b.movement_date||"").localeCompare(String(a.movement_date||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  masters=p;
+  updateStats();render();$("loadStatus").textContent=`โหลดแล้ว ${fmt(movements.length)} รายการ`;
+  $("status").className="status";
+ }catch(e){console.error(e);$("loadStatus").textContent="โหลดไม่สำเร็จ";showError("โหลดประวัติไม่สำเร็จ: "+e.message);}
+}
+function exportExcel(){
+ if(!window.XLSX){showError("โหลดระบบ Excel ไม่สำเร็จ");return;}
+ const data=filtered().map(m=>{const p=masterFor(m.part_no);return {
+  "Date":m.movement_date,"Customer":p.customer||"","Part No":m.part_no||"",
+  "CODE":p.code||"","Part Name":p.part_name||"","Type":m.movement_type,
+  "Quantity":Number(m.quantity||0),"Remark":m.remark||"","Created At":m.created_at||""
+ };});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),"Spare History");
+ XLSX.writeFile(wb,"TNC_Spare_Parts_History.xlsx");
+}
+$("search").addEventListener("input",render);
+$("type").addEventListener("change",render);
+$("from").addEventListener("change",render);
+$("to").addEventListener("change",render);
+$("refresh").addEventListener("click",load);
+$("export").addEventListener("click",exportExcel);
+document.addEventListener("DOMContentLoaded",load);
+</script>
+</body>
+</html>
