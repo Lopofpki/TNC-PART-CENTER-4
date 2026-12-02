@@ -1,0 +1,1061 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b45">
+<title>Die Maintenance Daily Report | TNC PART CENTER</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../Assets/js/supabase.js"></script>
+
+<style>
+:root{
+  --navy:#142b45;--navy2:#203e5d;--blue:#2878bd;
+  --blue-light:#eaf3fb;--green:#168653;--orange:#e58a26;
+  --red:#d94b4b;--bg:#f1f4f8;--surface:#fff;
+  --surface2:#f8fafc;--line:#dce4ed;--text:#26384a;
+  --muted:#718096;--shadow:0 5px 22px rgba(22,43,68,.07)
+}
+*{box-sizing:border-box}
+html{width:100%;min-height:100%;overflow-x:hidden}
+body{margin:0;padding:24px;background:var(--bg);font-family:Arial,"Noto Sans Thai",sans-serif;color:var(--text)}
+body.dark{--bg:#101923;--surface:#1b2938;--surface2:#243446;--line:#34475a;--text:#e5edf5;--muted:#a0afbf;--blue-light:#233e56;--shadow:0 5px 22px #0003}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+.wrap{width:100%;max-width:1700px;margin:auto}
+.header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:white;padding:25px 27px;border-radius:14px;box-shadow:var(--shadow);margin-bottom:18px}
+.header-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-icon{width:48px;height:48px;display:grid;place-items:center;background:#ffffff18;border:1px solid #ffffff30;border-radius:12px;font-size:24px}
+h1{font-size:23px;margin:0 0 5px}
+.sub{font-size:13px;color:#d4e1ee}
+.header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-btn{border:1px solid #ffffff50;color:white;background:#ffffff15;border-radius:8px;padding:9px 12px;font-size:12px}
+.part-info{margin-top:17px;padding:10px 14px;background:#ffffff14;border:1px solid #ffffff30;border-radius:8px;color:white;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+.dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:var(--shadow);min-width:0}
+.stat-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--blue-light);font-size:17px}
+.stat-value{font-size:25px;font-weight:800;margin-top:12px;color:var(--text);overflow-wrap:anywhere}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.date-panel{background:var(--surface);padding:17px 20px;border-radius:12px;box-shadow:var(--shadow);margin-bottom:17px;display:flex;align-items:end;gap:16px;flex-wrap:wrap;border:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700;min-width:190px}
+input,select{font:inherit;border:1px solid var(--line);border-radius:7px;padding:10px 12px;background:var(--surface);color:var(--text);min-width:0;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #2878bd20}
+input[readonly]{background:var(--surface2);font-weight:600}
+.progress-panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:17px 20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.progress-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;font-size:13px;font-weight:700}
+.progress-percent{color:var(--blue)}
+.progress-track{height:10px;background:var(--surface2);border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2878bd,#25a477);border-radius:20px;transition:width .25s}
+.progress-foot{font-size:11px;color:var(--muted);margin-top:8px}
+.section-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:20px 2px 12px}
+.section-heading h2{font-size:16px;color:var(--text);margin:0}
+.section-note{font-size:12px;color:var(--muted)}
+.table-wrap{overflow:auto;width:100%;max-width:100%;background:var(--surface);border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--line);-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:1320px}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 9px;text-align:center;font-size:12px;vertical-align:middle}
+th{background:var(--navy);color:white;font-size:12px;white-space:nowrap;position:sticky;top:0;z-index:2;padding:14px 10px}
+td:last-child,th:last-child{border-right:0}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even){background:var(--surface2)}
+tbody tr:hover{background:var(--blue-light)}
+.row-no{font-weight:700;color:var(--blue)}
+td input{font-size:12px;padding:9px;min-width:90px}
+td .time{min-width:95px;text-align:center}
+.duration{font-weight:700;color:var(--green);white-space:nowrap;background:#edf8f1;border-radius:6px;padding:8px 5px}
+body.dark .duration{background:#183e32;color:#7ee0b0}
+.checkbox-group{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:145px;max-height:190px;overflow-y:auto;padding:4px 7px;text-align:left}
+.checkbox-item{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;white-space:nowrap;font-weight:normal;color:var(--text);min-height:26px}
+.checkbox-item input{width:16px;height:16px;min-width:16px;margin:0;padding:0;accent-color:var(--blue)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+.btn{border:0;border-radius:8px;padding:12px 17px;color:white;font-weight:700;font-size:13px;min-height:43px;transition:all .2s}
+.btn:hover{filter:brightness(.93);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.blue{background:var(--blue)}.green{background:var(--green)}.gray{background:#64748b}.orange{background:#c77b20}
+.save-status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px;margin:5px 2px 12px}
+.save-dot{width:8px;height:8px;border-radius:50%;background:#20a36b}
+.notice{background:var(--blue-light);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:12px 15px;font-size:12px;line-height:1.8;margin-top:13px}
+.toast-container{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 30px))}
+.toast{display:flex;gap:11px;align-items:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:14px;box-shadow:0 8px 28px #0002;animation:toastIn .25s ease}
+.toast.success{border-left-color:var(--green)}.toast.error{border-left-color:var(--red)}.toast.warning{border-left-color:var(--orange)}
+.toast-icon{font-size:19px}.toast-title{font-weight:700;font-size:13px;margin-bottom:4px}.toast-message{font-size:12px;color:var(--muted);line-height:1.6}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:14px 0 5px}
+.error-panel{background:var(--surface);border:1px solid var(--red);border-radius:12px;padding:22px;line-height:1.8}
+@media(max-width:1100px){body{padding:18px}.dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){body{padding:10px}.header{padding:17px 15px}.header-top{align-items:flex-start}.brand{gap:10px}.brand-icon{width:40px;height:40px;font-size:20px}h1{font-size:17px;line-height:1.4}.sub{font-size:11px}.header-actions{width:100%}.header-btn{flex:1}.dashboard{gap:9px}.stat-card{padding:12px}.stat-value{font-size:21px}.stat-label{font-size:11px}.stat-icon{width:29px;height:29px;font-size:15px}.date-panel{padding:13px;gap:12px}.field{width:100%;min-width:0}input,select{min-height:43px;font-size:14px}.progress-panel{padding:14px}table{min-width:1320px}.checkbox-group{max-height:160px}.checkbox-item{min-height:32px}.checkbox-item input{width:18px;height:18px;min-width:18px}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.btn{width:100%;min-height:45px;padding:10px 6px;font-size:12px}.toast-container{top:10px;right:10px}}
+@media print{@page{size:A4 landscape;margin:10mm}body{background:white!important;color:black!important;padding:0!important}.wrap{max-width:none}.header{background:#142b45!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none;border-radius:0;padding:15px}.dashboard,.progress-panel,.date-panel,.table-wrap{box-shadow:none;break-inside:avoid}.actions,.header-actions,.notice,.footer,.save-status,.toast-container{display:none!important}.dashboard{grid-template-columns:repeat(4,1fr)}.stat-card{border:1px solid #ddd}.table-wrap{overflow:visible;border:1px solid #ddd}table{min-width:0;width:100%}th,td{font-size:8px;padding:5px 3px}th{position:static}td input{border:0;padding:2px;font-size:8px;background:transparent!important;color:black!important;box-shadow:none!important}.checkbox-group{max-height:none;overflow:visible;gap:2px}.checkbox-item{font-size:8px;gap:3px;min-height:0}.checkbox-item input{width:10px;height:10px;min-width:10px}.duration{background:transparent!important;color:black!important}}
+</style>
+</head>
+
+<body>
+<div class="toast-container" id="toastContainer"></div>
+<div class="wrap" id="app">
+
+<header class="header">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon">⚙</div>
+      <div>
+        <h1>Die Maintenance Daily Report</h1>
+        <div class="sub">TNC PART CENTER · Maintenance Department</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" id="themeBtn" type="button">🌙 Dark Mode</button>
+      <button class="header-btn" id="printBtn" type="button">🖨 พิมพ์รายงาน</button>
+    </div>
+  </div>
+  <div id="partInfoDisplay" class="part-info" hidden></div>
+</header>
+
+<section class="dashboard">
+  <div class="stat-card"><div class="stat-top"><span class="stat-label">รายการซ่อมในฟอร์มนี้</span><span class="stat-icon">📋</span></div><div class="stat-value" id="statJobs">0</div><div class="stat-sub">รายการที่เริ่มกรอกข้อมูลแล้ว</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-label">เวลาซ่อมรวม</span><span class="stat-icon">⏱</span></div><div class="stat-value" id="statTotal">0</div><div class="stat-sub">นาที</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-label">เวลาเฉลี่ยต่อรายการ</span><span class="stat-icon">📊</span></div><div class="stat-value" id="statAverage">0</div><div class="stat-sub">นาที / รายการที่มีเวลา</div></div>
+  <div class="stat-card"><div class="stat-top"><span class="stat-label">บันทึกวันที่เลือกแล้ว</span><span class="stat-icon">✅</span></div><div class="stat-value" id="statSaved">-</div><div class="stat-sub">รายการในฐานข้อมูลวันที่เลือก</div></div>
+</section>
+
+<section class="date-panel">
+  <label class="field">วันที่บันทึกรายงาน<input type="date" id="reportDate"></label>
+  <label class="field" id="processField">PROCESS<select id="processSelect"><option value="">กำลังโหลด PROCESS...</option></select></label>
+</section>
+
+<section class="progress-panel">
+  <div class="progress-head"><span>ความครบถ้วนของข้อมูล</span><span class="progress-percent" id="progressPercent">0%</span></div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-foot" id="progressText">กรอกข้อมูลเพื่อเริ่มติดตามความคืบหน้า</div>
+</section>
+
+<div class="section-heading"><h2>รายการบันทึกการซ่อมแม่พิมพ์</h2><span class="section-note">Repair Record / Daily Maintenance</span></div>
+
+<div class="table-wrap">
+<table id="repairTable">
+<thead><tr>
+<th>#</th><th>ลูกค้า</th><th>Part No.</th><th>Process</th>
+<th>สาเหตุการซ่อม</th><th>สาเหตุการเกิดปัญหา</th><th>รายละเอียดการซ่อม</th>
+<th>ผู้ซ่อม</th><th>เวลาเริ่ม</th><th>เวลาเสร็จ</th><th>รวมเวลา (นาที)</th><th>หมายเหตุ</th>
+</tr></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<div class="notice">ℹ กรอกเวลาในรูปแบบ 24 ชั่วโมง เช่น 08:30 หรือ 14:45 ระบบคำนวณระยะเวลาการซ่อมเป็นนาทีให้อัตโนมัติ และรองรับงานข้ามเที่ยงคืน</div>
+<div class="save-status"><span class="save-dot"></span><span id="saveStatus">ระบบพร้อมบันทึกฉบับร่างอัตโนมัติ</span></div>
+
+<div class="actions">
+<button class="btn blue" id="addRowBtn" type="button">＋ เพิ่มรายการ</button>
+<button class="btn green" id="saveBtn" type="button">💾 บันทึกเข้าประวัติ</button>
+<button class="btn gray" id="historyBtn" type="button">▤ ดูประวัติรวม</button>
+<button class="btn orange" id="clearBtn" type="button">↻ ล้างฟอร์ม</button>
+</div>
+<div class="footer">TNC · Die Maintenance Daily Report · Internal Use</div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================
+   TNC CENTRAL DATABASE
+========================================= */
+const db = window.TNC && window.TNC.db;
+
+if (!db) {
+  document.getElementById("app").innerHTML =
+    '<div class="error-panel"><h2>เชื่อมต่อ Supabase ไม่สำเร็จ</h2><p>ตรวจสอบไฟล์ ../Assets/js/supabase.js และการโหลด Supabase JS</p></div>';
+  throw new Error("TNC Supabase connection not found");
+}
+
+const params = new URLSearchParams(location.search);
+const qrToken = (params.get("token") || "").trim();
+const partCode = (params.get("part") || "").trim();
+
+let PART_INFO = null;
+let PROCESS_LIST = [];
+let CURRENT_PROCESS = null;
+let isSubmitting = false;
+let autoSaveTimer = null;
+let lastDraftSnapshot = "";
+
+const tbody = document.getElementById("tableBody");
+const dateInput = document.getElementById("reportDate");
+const processSelect = document.getElementById("processSelect");
+
+function localISODate() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+dateInput.value = localISODate();
+
+/* =========================================
+   NOTIFICATION
+========================================= */
+function notify(title,message,type="success") {
+  const icons={success:"✓",error:"✕",warning:"!",info:"ℹ"};
+  const toast=document.createElement("div");
+  toast.className=`toast ${type}`;
+
+  const icon=document.createElement("div");
+  icon.className="toast-icon";
+  icon.textContent=icons[type]||"ℹ";
+
+  const content=document.createElement("div");
+  const heading=document.createElement("div");
+  heading.className="toast-title";
+  heading.textContent=title;
+
+  const detail=document.createElement("div");
+  detail.className="toast-message";
+  detail.textContent=message;
+
+  content.append(heading,detail);
+  toast.append(icon,content);
+  document.getElementById("toastContainer").appendChild(toast);
+
+  setTimeout(()=>{
+    toast.style.opacity="0";
+    toast.style.transform="translateX(20px)";
+    setTimeout(()=>toast.remove(),250);
+  },3500);
+}
+
+function escapeHTML(value) {
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function getOne(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/* =========================================
+   LOAD PART / PROCESS
+========================================= */
+async function loadPartAndProcess() {
+
+  /* เปิดจาก QR TOKEN */
+  if (qrToken) {
+    const {data,error}=await db.from("tnc_qr_codes")
+      .select(`
+        id,
+        qr_token,
+        qr_type,
+        active,
+        process:tnc_processes(
+          id,
+          process_order,
+          process_name,
+          active,
+          part:tnc_parts(
+            id,
+            customer,
+            part_no,
+            part_name,
+            active
+          )
+        )
+      `)
+      .eq("qr_token",qrToken)
+      .eq("qr_type","REPORT")
+      .eq("active",true)
+      .maybeSingle();
+
+    if(error) throw new Error("ตรวจสอบ QR ไม่สำเร็จ: "+error.message);
+    if(!data) throw new Error("ไม่พบ QR REPORT นี้ หรือ QR ถูกปิดใช้งาน");
+
+    const proc=getOne(data.process);
+    const part=getOne(proc?.part);
+
+    if(!proc||!part||!proc.active||!part.active) {
+      throw new Error("PART หรือ PROCESS นี้ถูกปิดใช้งาน");
+    }
+
+    PART_INFO={
+      id:part.id,
+      customer:part.customer||"",
+      partNo:part.part_no,
+      partName:part.part_name||""
+    };
+
+    PROCESS_LIST=[proc];
+    CURRENT_PROCESS=proc;
+
+    processSelect.innerHTML=
+      `<option value="${proc.id}">${escapeHTML(proc.process_order)}. ${escapeHTML(proc.process_name||"")}</option>`;
+
+    processSelect.value=String(proc.id);
+    document.getElementById("processField").hidden=true;
+
+    return;
+  }
+
+  /* เปิดจาก PART NO */
+  if (!partCode) {
+    throw new Error("ไม่พบ QR token หรือ PART NO. กรุณาเปิดหน้านี้ผ่าน QR REPORT");
+  }
+
+  const {data:parts,error:partError}=await db.from("tnc_parts")
+    .select("id,customer,part_no,part_name,active")
+    .eq("part_no",partCode)
+    .eq("active",true)
+    .order("id",{ascending:true})
+    .limit(2);
+
+  if(partError) {
+    throw new Error("โหลด PART ไม่สำเร็จ: "+partError.message);
+  }
+
+  if(!parts?.length) {
+    throw new Error("ไม่พบ PART NO. "+partCode+" ใน tnc_parts");
+  }
+
+  if(parts.length>1) {
+    throw new Error("พบ PART NO. ซ้ำในหลาย CUSTOMER กรุณาเปิดผ่าน QR REPORT เพื่อระบุ PART ให้ถูกต้อง");
+  }
+
+  const part=parts[0];
+
+  PART_INFO={
+    id:part.id,
+    customer:part.customer||"",
+    partNo:part.part_no,
+    partName:part.part_name||""
+  };
+
+  const {data:processes,error:processError}=await db.from("tnc_processes")
+    .select("id,process_order,process_name,active")
+    .eq("part_id",part.id)
+    .eq("active",true)
+    .order("process_order",{ascending:true});
+
+  if(processError) {
+    throw new Error("โหลด PROCESS ไม่สำเร็จ: "+processError.message);
+  }
+
+  PROCESS_LIST=processes||[];
+
+  if(!PROCESS_LIST.length) {
+    throw new Error("PART นี้ยังไม่มี PROCESS ในระบบ");
+  }
+
+  processSelect.innerHTML=PROCESS_LIST.map(p=>
+    `<option value="${p.id}">${escapeHTML(p.process_order)}. ${escapeHTML(p.process_name||"")}</option>`
+  ).join("");
+
+  CURRENT_PROCESS=PROCESS_LIST[0];
+  processSelect.value=String(CURRENT_PROCESS.id);
+}
+
+function updatePartDisplay() {
+  const display=document.getElementById("partInfoDisplay");
+
+  display.hidden=false;
+  display.textContent=
+    `PART: ${PART_INFO.partNo}`+
+    `${PART_INFO.partName?" · "+PART_INFO.partName:""}`+
+    ` · Customer: ${PART_INFO.customer}`+
+    ` · Process: ${CURRENT_PROCESS?.process_name||"-"}`;
+}
+
+/* =========================================
+   FORM OPTIONS
+========================================= */
+const options={
+  repair:[
+    "เจาะ",
+    "กรีลิ่ว",
+    "เบี้ย",
+    "เปลี่ยนเม็ด",
+    "เปลี่ยนเม็ด+ตัด",
+    "เปลี่ยนเม็ด+ล้าง",
+    "ล้างแม่พิมพ์",
+    "ปรับระดับ",
+    "อื่นๆ"
+  ],
+  problem:[
+    "Punch แตก",
+    "Punch เบี้ย",
+    "เม็ดสึกหรอ",
+    "น้ำมันรั่ว",
+    "สิ่งสกปรก",
+    "รอยขีดข่วน",
+    "ไม่มี",
+    "อื่นๆ"
+  ],
+  detail:[
+    "เปลี่ยนของใหม่",
+    "ถอดล้าง+ปรับระดับ",
+    "เปลี่ยนเม็ด",
+    "ล้างทำความสะอาด",
+    "เปลี่ยนแหวนรอง",
+    "เปลี่ยนขอบพลาสติก",
+    "ปรับแรงดัน",
+    "ตรวจสอบ+ทดลองเดินเครื่อง",
+    "อื่นๆ - ระบุ"
+  ]
+};
+
+function checkboxGroupHTML(cls,items) {
+  return `<div class="checkbox-group ${cls}">${items.map(x=>
+    `<label class="checkbox-item">
+      <input type="checkbox" value="${escapeHTML(x)}">
+      <span>${escapeHTML(x)}</span>
+    </label>`
+  ).join("")}</div>`;
+}
+
+function applyPartInfo(row) {
+  row.querySelector(".customer").value=PART_INFO.customer;
+  row.querySelector(".part-no").value=PART_INFO.partNo;
+  row.querySelector(".process").value=CURRENT_PROCESS?.process_name||"";
+}
+
+function restoreCheckboxes(row,cls,value) {
+  if(!value)return;
+
+  const selected=Array.isArray(value)
+    ? value
+    : String(value).split(",").map(x=>x.trim());
+
+  row.querySelectorAll(`.${cls} input[type="checkbox"]`).forEach(chk=>{
+    chk.checked=selected.includes(chk.value);
+  });
+}
+
+/* =========================================
+   ADD ROW
+========================================= */
+function addRow(data={}) {
+  const tr=document.createElement("tr");
+  tr.className="data-row";
+
+  tr.innerHTML=`
+    <td class="row-no"></td>
+    <td><input class="customer" readonly></td>
+    <td><input class="part-no" readonly></td>
+    <td><input class="process" readonly></td>
+    <td>${checkboxGroupHTML("cause-repair",options.repair)}</td>
+    <td>${checkboxGroupHTML("cause-problem",options.problem)}</td>
+    <td>${checkboxGroupHTML("repair-detail",options.detail)}</td>
+    <td><input class="repaired-by" placeholder="ชื่อผู้ซ่อม"></td>
+    <td><input class="time-start time" inputmode="numeric" maxlength="5" placeholder="HH:MM"></td>
+    <td><input class="time-end time" inputmode="numeric" maxlength="5" placeholder="HH:MM"></td>
+    <td class="duration total-time-cell">--</td>
+    <td><input class="remark" placeholder="หมายเหตุเพิ่มเติม"></td>
+  `;
+
+  tbody.appendChild(tr);
+  applyPartInfo(tr);
+
+  const fields={
+    ".repaired-by":data.repairedBy,
+    ".time-start":data.startTime,
+    ".time-end":data.endTime,
+    ".remark":data.remarks
+  };
+
+  Object.entries(fields).forEach(([selector,value])=>{
+    if(value!=null)tr.querySelector(selector).value=value;
+  });
+
+  restoreCheckboxes(tr,"cause-repair",data.causeRepair);
+  restoreCheckboxes(tr,"cause-problem",data.causeProblem);
+  restoreCheckboxes(tr,"repair-detail",data.repairDetail);
+
+  updateDuration(tr);
+  renumber();
+}
+
+function renumber() {
+  [...tbody.querySelectorAll(".data-row")].forEach((row,i)=>{
+    row.querySelector(".row-no").textContent=i+1;
+  });
+}
+
+/* =========================================
+   TIME CALCULATION
+========================================= */
+function valid24Hour(value) {
+  if(!/^\d{2}:\d{2}$/.test(value))return false;
+
+  const [h,m]=value.split(":").map(Number);
+
+  return h>=0&&h<=23&&m>=0&&m<=59;
+}
+
+function getDuration(start,end) {
+  if(!valid24Hour(start)||!valid24Hour(end))return null;
+
+  const [sh,sm]=start.split(":").map(Number);
+  const [eh,em]=end.split(":").map(Number);
+
+  let minutes=(eh*60+em)-(sh*60+sm);
+
+  if(minutes<0)minutes+=1440;
+
+  return minutes;
+}
+
+function updateDuration(row) {
+  const duration=getDuration(
+    row.querySelector(".time-start").value.trim(),
+    row.querySelector(".time-end").value.trim()
+  );
+
+  row.querySelector(".total-time-cell").textContent=
+    duration===null?"--":`${duration} นาที`;
+}
+
+function getCheckedValues(row,cls) {
+  return [...row.querySelectorAll(`.${cls} input[type="checkbox"]:checked`)]
+    .map(chk=>chk.value)
+    .join(", ");
+}
+
+/* =========================================
+   COLLECT FORM DATA
+========================================= */
+function getRecords() {
+  if(!CURRENT_PROCESS)return [];
+
+  return [...tbody.querySelectorAll(".data-row")].map(row=>{
+    const get=selector=>row.querySelector(selector).value.trim();
+
+    const start=get(".time-start");
+    const end=get(".time-end");
+    const duration=getDuration(start,end);
+
+    return {
+      process_id:CURRENT_PROCESS.id,
+
+      cause_repair:getCheckedValues(row,"cause-repair")||null,
+      cause_problem:getCheckedValues(row,"cause-problem")||null,
+      repair_detail:getCheckedValues(row,"repair-detail")||null,
+
+      repaired_by:get(".repaired-by")||null,
+      start_time:start||null,
+      end_time:end||null,
+
+      work_duration:duration===null?0:duration,
+      remarks:get(".remark")||null,
+
+      /* ใช้ DATE แบบ YYYY-MM-DD */
+      report_date:dateInput.value
+    };
+  }).filter(r=>
+    Boolean(
+      r.cause_repair||
+      r.cause_problem||
+      r.repair_detail||
+      r.repaired_by||
+      r.start_time||
+      r.end_time||
+      r.remarks
+    )
+  );
+}
+
+/* =========================================
+   DASHBOARD
+========================================= */
+function updateDashboard() {
+  const rows=[...tbody.querySelectorAll(".data-row")];
+  const records=getRecords();
+
+  const durations=records
+    .map(r=>r.work_duration)
+    .filter(v=>v>0);
+
+  const total=durations.reduce((sum,n)=>sum+n,0);
+  const average=durations.length?Math.round(total/durations.length):0;
+
+  document.getElementById("statJobs").textContent=records.length;
+  document.getElementById("statTotal").textContent=total.toLocaleString("th-TH");
+  document.getElementById("statAverage").textContent=average.toLocaleString("th-TH");
+
+  let completed=0;
+  let possible=0;
+
+  rows.forEach(row=>{
+    const checks=[
+      row.querySelector(".repaired-by").value.trim()!=="",
+      row.querySelector(".cause-repair input:checked")!==null,
+      row.querySelector(".cause-problem input:checked")!==null,
+      row.querySelector(".repair-detail input:checked")!==null,
+      valid24Hour(row.querySelector(".time-start").value.trim()),
+      valid24Hour(row.querySelector(".time-end").value.trim())
+    ];
+
+    possible+=checks.length;
+    completed+=checks.filter(Boolean).length;
+  });
+
+  const percent=possible?Math.round(completed/possible*100):0;
+
+  document.getElementById("progressPercent").textContent=percent+"%";
+  document.getElementById("progressFill").style.width=percent+"%";
+  document.getElementById("progressText").textContent=
+    `${completed} จาก ${possible} ช่องข้อมูลที่ต้องกรอกครบถ้วน`;
+}
+
+/* =========================================
+   LOCAL DRAFT
+========================================= */
+function getDraftKey() {
+  return `tnc_daily_report_${PART_INFO?.id||"unknown"}_${CURRENT_PROCESS?.id||"unknown"}`;
+}
+
+function getDraft() {
+  return {
+    date:dateInput.value,
+
+    rows:[...tbody.querySelectorAll(".data-row")].map(row=>({
+      repairedBy:row.querySelector(".repaired-by").value,
+      startTime:row.querySelector(".time-start").value,
+      endTime:row.querySelector(".time-end").value,
+      remarks:row.querySelector(".remark").value,
+
+      causeRepair:getCheckedValues(row,"cause-repair"),
+      causeProblem:getCheckedValues(row,"cause-problem"),
+      repairDetail:getCheckedValues(row,"repair-detail")
+    }))
+  };
+}
+
+function saveDraft() {
+  if(!PART_INFO||!CURRENT_PROCESS||isSubmitting)return;
+
+  try {
+    const snapshot=JSON.stringify(getDraft());
+
+    if(snapshot===lastDraftSnapshot)return;
+
+    localStorage.setItem(getDraftKey(),snapshot);
+    lastDraftSnapshot=snapshot;
+
+    document.getElementById("saveStatus").textContent=
+      "บันทึกฉบับร่างล่าสุด "+
+      new Date().toLocaleTimeString("th-TH",{
+        hour:"2-digit",
+        minute:"2-digit"
+      });
+
+  } catch(error) {
+    console.error(error);
+    document.getElementById("saveStatus").textContent=
+      "ไม่สามารถบันทึกฉบับร่างในเบราว์เซอร์ได้";
+  }
+}
+
+function scheduleDraftSave() {
+  if(isSubmitting)return;
+
+  clearTimeout(autoSaveTimer);
+
+  document.getElementById("saveStatus").textContent=
+    "กำลังบันทึกฉบับร่าง...";
+
+  autoSaveTimer=setTimeout(saveDraft,500);
+}
+
+function restoreDraft() {
+  try {
+    const raw=localStorage.getItem(getDraftKey());
+
+    if(!raw)return false;
+
+    const draft=JSON.parse(raw);
+
+    if(!draft||!Array.isArray(draft.rows))return false;
+
+    dateInput.value=draft.date||localISODate();
+
+    tbody.innerHTML="";
+
+    draft.rows.forEach(row=>addRow(row));
+
+    if(!draft.rows.length)addRow();
+
+    lastDraftSnapshot=JSON.stringify(getDraft());
+
+    document.getElementById("saveStatus").textContent=
+      "กู้คืนฉบับร่างจากการใช้งานครั้งก่อนแล้ว";
+
+    return true;
+
+  } catch(error) {
+    console.error("Restore draft error:",error);
+    return false;
+  }
+}
+
+/* =========================================
+   LOAD SUMMARY FROM DATABASE
+========================================= */
+async function loadTodaySummary() {
+  try {
+    const selectedDate=dateInput.value;
+
+    if(!selectedDate) {
+      document.getElementById("statSaved").textContent="-";
+      return;
+    }
+
+    const {count,error}=await db.from("tnc_daily_reports")
+      .select("id",{count:"exact",head:true})
+      .eq("report_date",selectedDate);
+
+    if(error)throw error;
+
+    document.getElementById("statSaved").textContent=
+      (count||0).toLocaleString("th-TH");
+
+  } catch(error) {
+    console.error("Summary error:",error);
+    document.getElementById("statSaved").textContent="-";
+  }
+}
+
+/* =========================================
+   SAVE TO TNC DAILY REPORTS
+========================================= */
+async function saveData() {
+  if(isSubmitting)return;
+
+  if(!PART_INFO||!CURRENT_PROCESS) {
+    notify("ยังไม่พร้อมบันทึก","ไม่พบข้อมูล PART หรือ PROCESS","error");
+    return;
+  }
+
+  if(!dateInput.value) {
+    notify("วันที่ไม่ถูกต้อง","กรุณาเลือกวันที่รายงาน","warning");
+    return;
+  }
+
+  const rows=[...tbody.querySelectorAll(".data-row")];
+
+  const invalidTime=rows.find(row=>{
+    const start=row.querySelector(".time-start").value.trim();
+    const end=row.querySelector(".time-end").value.trim();
+
+    return (start&&!valid24Hour(start))||(end&&!valid24Hour(end));
+  });
+
+  if(invalidTime) {
+    notify("เวลาไม่ถูกต้อง","กรุณากรอกเวลาแบบ HH:MM เช่น 08:30","error");
+    return;
+  }
+
+  const incompleteTime=rows.find(row=>{
+    const start=row.querySelector(".time-start").value.trim();
+    const end=row.querySelector(".time-end").value.trim();
+
+    return Boolean(start)!==Boolean(end);
+  });
+
+  if(incompleteTime) {
+    notify("ข้อมูลเวลาไม่ครบ","กรุณากรอกเวลาเริ่มและเวลาเสร็จให้ครบคู่","warning");
+    return;
+  }
+
+  const records=getRecords();
+
+  if(!records.length) {
+    notify("ยังไม่มีข้อมูล","กรุณากรอกรายการซ่อมก่อนบันทึก","warning");
+    return;
+  }
+
+  /*
+    สำคัญ:
+    ไม่ส่ง customer / part_no / process
+    เพราะดึงข้อมูลเหล่านี้ผ่าน process_id และ JOIN
+  */
+  const payload=records.map(record=>({
+    process_id:record.process_id,
+    report_date:record.report_date,
+
+    cause_repair:record.cause_repair,
+    cause_problem:record.cause_problem,
+    repair_detail:record.repair_detail,
+
+    repaired_by:record.repaired_by,
+    start_time:record.start_time,
+    end_time:record.end_time,
+
+    work_duration:record.work_duration,
+    remarks:record.remarks
+  }));
+
+  const saveBtn=document.getElementById("saveBtn");
+
+  saveBtn.disabled=true;
+  saveBtn.textContent="กำลังบันทึก...";
+
+  try {
+    const {data,error}=await db
+      .from("tnc_daily_reports")
+      .insert(payload)
+      .select("id");
+
+    if(error)throw error;
+
+    isSubmitting=true;
+    clearTimeout(autoSaveTimer);
+
+    localStorage.removeItem(getDraftKey());
+
+    saveBtn.textContent="✓ บันทึกสำเร็จ";
+
+    notify(
+      "บันทึกสำเร็จ",
+      `บันทึกข้อมูล ${data?.length||payload.length} รายการเรียบร้อยแล้ว`,
+      "success"
+    );
+
+    await loadTodaySummary();
+
+    setTimeout(()=>{
+      location.href="history.html";
+    },1200);
+
+  } catch(error) {
+    console.error("Save error:",error);
+
+    isSubmitting=false;
+
+    notify(
+      "บันทึกไม่สำเร็จ",
+      error.message||"เกิดข้อผิดพลาดในการบันทึก",
+      "error"
+    );
+
+    saveBtn.disabled=false;
+    saveBtn.textContent="💾 บันทึกเข้าประวัติ";
+  }
+}
+
+/* =========================================
+   CLEAR FORM
+========================================= */
+function clearForm() {
+  if(isSubmitting)return;
+
+  if(!confirm("ต้องการล้างข้อมูลทั้งหมดในฟอร์มใช่หรือไม่?"))return;
+
+  clearTimeout(autoSaveTimer);
+
+  tbody.innerHTML="";
+  addRow();
+
+  localStorage.removeItem(getDraftKey());
+
+  lastDraftSnapshot=JSON.stringify(getDraft());
+
+  updateDashboard();
+
+  document.getElementById("saveStatus").textContent=
+    "ล้างข้อมูลแล้ว พร้อมเริ่มรายการใหม่";
+
+  notify("ล้างฟอร์มแล้ว","เริ่มกรอกรายการใหม่ได้เลย","success");
+}
+
+/* =========================================
+   THEME
+========================================= */
+function setTheme(dark) {
+  document.body.classList.toggle("dark",dark);
+
+  document.getElementById("themeBtn").textContent=
+    dark?"☀ Light Mode":"🌙 Dark Mode";
+
+  localStorage.setItem(
+    "tnc_daily_report_theme",
+    dark?"dark":"light"
+  );
+}
+
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  setTheme(!document.body.classList.contains("dark"));
+});
+
+setTheme(localStorage.getItem("tnc_daily_report_theme")==="dark");
+
+/* =========================================
+   BUTTON EVENTS
+========================================= */
+document.getElementById("printBtn").addEventListener("click",()=>{
+  updateDashboard();
+  window.print();
+});
+
+document.getElementById("addRowBtn").addEventListener("click",()=>{
+  if(isSubmitting)return;
+
+  addRow();
+  updateDashboard();
+  scheduleDraftSave();
+});
+
+document.getElementById("saveBtn").addEventListener("click",saveData);
+
+document.getElementById("historyBtn").addEventListener("click",()=>{
+  location.href="history.html";
+});
+
+document.getElementById("clearBtn").addEventListener("click",clearForm);
+
+/* =========================================
+   FORM EVENTS
+========================================= */
+tbody.addEventListener("input",e=>{
+  if(isSubmitting)return;
+
+  if(e.target.matches(".time-start,.time-end")) {
+    const el=e.target;
+
+    const digits=el.value
+      .replace(/[^0-9]/g,"")
+      .slice(0,4);
+
+    el.value=digits.length>2
+      ?digits.slice(0,2)+":"+digits.slice(2)
+      :digits;
+
+    updateDuration(el.closest("tr"));
+  }
+
+  updateDashboard();
+  scheduleDraftSave();
+});
+
+tbody.addEventListener("change",()=>{
+  if(isSubmitting)return;
+
+  updateDashboard();
+  scheduleDraftSave();
+});
+
+dateInput.addEventListener("change",()=>{
+  updateDashboard();
+  loadTodaySummary();
+  scheduleDraftSave();
+});
+
+/* =========================================
+   CHANGE PROCESS
+========================================= */
+processSelect.addEventListener("change",()=>{
+  if(isSubmitting)return;
+
+  const next=PROCESS_LIST.find(
+    p=>String(p.id)===processSelect.value
+  );
+
+  if(!next)return;
+
+  if(getRecords().length&&!confirm(
+    "เปลี่ยน PROCESS แล้วเริ่มฟอร์มของ PROCESS ใหม่ใช่หรือไม่? ข้อมูลฉบับร่างเดิมจะยังคงอยู่"
+  )) {
+    processSelect.value=String(CURRENT_PROCESS.id);
+    return;
+  }
+
+  /* บันทึก Draft ของ PROCESS เก่าก่อนเปลี่ยน */
+  saveDraft();
+
+  CURRENT_PROCESS=next;
+
+  tbody.innerHTML="";
+
+  const restored=restoreDraft();
+
+  if(!restored) {
+    addRow();
+    lastDraftSnapshot=JSON.stringify(getDraft());
+  }
+
+  updatePartDisplay();
+  updateDashboard();
+
+  document.getElementById("saveStatus").textContent=
+    "เปลี่ยน PROCESS แล้ว";
+});
+
+/* =========================================
+   PREVENT ACCIDENTAL CLOSE
+========================================= */
+window.addEventListener("beforeunload",e=>{
+  if(isSubmitting)return;
+
+  if(getRecords().length) {
+    saveDraft();
+    e.preventDefault();
+    e.returnValue="";
+  }
+});
+
+/* =========================================
+   INITIALIZE
+========================================= */
+async function init() {
+  try {
+    await loadPartAndProcess();
+
+    updatePartDisplay();
+
+    const restored=restoreDraft();
+
+    if(!restored) {
+      addRow();
+      lastDraftSnapshot=JSON.stringify(getDraft());
+    } else {
+      notify(
+        "กู้คืนข้อมูลแล้ว",
+        "พบฉบับร่างที่บันทึกไว้ในเครื่องนี้",
+        "success"
+      );
+    }
+
+    updateDashboard();
+
+    await loadTodaySummary();
+
+    if(!restored) {
+      notify(
+        "พร้อมใช้งาน",
+        "โหลด PART และ PROCESS จาก TNC PART CENTER เรียบร้อยแล้ว",
+        "success"
+      );
+    }
+
+  } catch(error) {
+    console.error(error);
+
+    document.getElementById("app").innerHTML=`
+      <div class="error-panel">
+        <h2>ไม่สามารถเปิด Daily Report ได้</h2>
+        <p>${escapeHTML(error.message)}</p>
+        <p>กรุณาตรวจสอบ QR REPORT, PART MASTER และ PROCESS ใน TNC PART CENTER</p>
+        <p>
+          <button class="btn gray" onclick="location.href='../index.html'">
+            กลับหน้า TNC PART CENTER
+          </button>
+        </p>
+      </div>`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

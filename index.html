@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b45">
+<title>TNC PART CENTER</title>
+
+<link rel="stylesheet" href="assets/css/style.css">
+
+<style>
+.hero {
+    background: linear-gradient(135deg,#172554,#2563eb);
+    color: white;
+    padding: 34px;
+    border-radius: 18px;
+    margin-bottom: 24px;
+}
+.hero h1 {font-size:30px;margin:0 0 8px}
+.hero p {margin:0;color:#dbeafe}
+
+.menu-card {
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    min-height:165px;
+    transition:.2s;
+}
+.menu-card:hover {transform:translateY(-3px)}
+
+.menu-icon {
+    width:48px;
+    height:48px;
+    display:grid;
+    place-items:center;
+    background:#dbeafe;
+    border-radius:13px;
+    font-size:24px;
+}
+
+.menu-card h3 {margin:0;font-size:17px}
+.menu-card p {margin:0;color:var(--muted);font-size:13px}
+.menu-card .btn {margin-top:auto}
+
+.section-title {
+    font-size:18px;
+    font-weight:800;
+    margin:25px 0 14px;
+}
+
+@media(max-width:600px) {
+    .hero {padding:22px}
+    .hero h1 {font-size:24px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">TNC</div>
+        <div>
+            <div class="brand-title">TNC PART CENTER</div>
+            <div class="brand-subtitle">Maintenance Management System</div>
+        </div>
+    </div>
+    <span class="badge badge-success">SYSTEM V1</span>
+</header>
+
+<main class="container page">
+
+    <section class="hero">
+        <h1>TNC PART CENTER</h1>
+        <p>ระบบจัดการ PART · PROCESS · REPORT · PM · SPARE · QR CODE</p>
+    </section>
+
+    <!-- SYSTEM STATISTICS -->
+    <div class="grid grid-4">
+
+        <div class="stat-card">
+            <div class="stat-label">TOTAL PARTS</div>
+            <div class="stat-value" id="totalParts">-</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">TOTAL PROCESS</div>
+            <div class="stat-value" id="totalProcesses">-</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">TOTAL QR CODES</div>
+            <div class="stat-value" id="totalQR">-</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">SYSTEM STATUS</div>
+            <div class="stat-value" id="systemStatus"
+                 style="font-size:18px;color:#16a34a">
+                CONNECTING
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MASTER DATA -->
+    <h2 class="section-title">MASTER DATA</h2>
+
+    <div class="grid grid-3">
+
+        <div class="card menu-card">
+            <div class="menu-icon">📋</div>
+            <h3>PART MASTER</h3>
+            <p>จัดการ CUSTOMER, PART NO และ PART NAME</p>
+            <a class="btn btn-primary" href="part-master.html">
+                เปิด PART MASTER
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">⚙️</div>
+            <h3>PROCESS MANAGER</h3>
+            <p>จัดการ PROCESS และลำดับขั้นตอนการผลิต</p>
+            <a class="btn btn-outline" href="process-manager.html">
+                เปิด PROCESS MANAGER
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">📥</div>
+            <h3>EXCEL IMPORT</h3>
+            <p>นำเข้าข้อมูล PART และ PROCESS จาก Excel</p>
+            <a class="btn btn-outline" href="import-excel.html">
+                เปิด IMPORT
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">🔳</div>
+            <h3>QR GENERATOR</h3>
+            <p>สร้าง QR แยก REPORT, PM CHECK และ SPARE</p>
+            <a class="btn btn-outline" href="qr-generator.html">
+                เปิด QR GENERATOR
+            </a>
+        </div>
+
+    </div>
+
+    <!-- MAINTENANCE SYSTEM -->
+    <h2 class="section-title">MAINTENANCE SYSTEM</h2>
+
+    <div class="grid grid-3">
+
+        <div class="card menu-card">
+            <div class="menu-icon">📝</div>
+            <h3>DAILY REPORT</h3>
+            <p>บันทึกงานซ่อมและดูประวัติแยกตาม PROCESS</p>
+            <a class="btn btn-outline" href="report/daily-report.html">
+                เปิด REPORT
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">🛠️</div>
+            <h3>PM CHECK</h3>
+            <p>ตรวจสอบสภาพแม่พิมพ์และประวัติ PM</p>
+            <a class="btn btn-outline" href="pm/pm-check.html">
+                เปิด PM CHECK
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">📦</div>
+            <h3>SPARE PARTS</h3>
+            <p>จัดการอะไหล่และประวัติการเบิกจ่าย</p>
+            <a class="btn btn-outline" href="spare/spare-parts.html">
+                เปิด SPARE
+            </a>
+        </div>
+
+    </div>
+
+    <!-- OVERVIEW -->
+    <h2 class="section-title">OVERVIEW</h2>
+
+    <div class="grid grid-2">
+
+        <div class="card menu-card">
+            <div class="menu-icon">📊</div>
+            <h3>DASHBOARD</h3>
+            <p>ภาพรวมข้อมูล PART และการทำงานทั้งหมด</p>
+            <a class="btn btn-outline" href="dashboard.html">
+                เปิด DASHBOARD
+            </a>
+        </div>
+
+        <div class="card menu-card">
+            <div class="menu-icon">⚙️</div>
+            <h3>ADMIN CENTER</h3>
+            <p>จัดการข้อมูลหลักและตรวจสอบระบบ</p>
+            <a class="btn btn-outline" href="admin.html">
+                เปิด ADMIN
+            </a>
+        </div>
+
+    </div>
+
+</main>
+
+<footer class="footer">
+    TNC PART CENTER · Maintenance Department
+</footer>
+
+<!-- SUPABASE -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+
+<script>
+"use strict";
+
+async function loadDashboardStats() {
+
+    const status = document.getElementById("systemStatus");
+
+    if (!window.TNC?.db) {
+        status.textContent = "OFFLINE";
+        status.style.color = "#dc2626";
+        return;
+    }
+
+    try {
+
+        const db = window.TNC.db;
+
+        const [parts, processes, qrs] = await Promise.all([
+
+            db.from("tnc_parts")
+                .select("id", {
+                    count: "exact",
+                    head: true
+                })
+                .eq("active", true),
+
+            db.from("tnc_processes")
+                .select("id", {
+                    count: "exact",
+                    head: true
+                })
+                .eq("active", true),
+
+            db.from("tnc_qr_codes")
+                .select("id", {
+                    count: "exact",
+                    head: true
+                })
+                .eq("active", true)
+
+        ]);
+
+        if (parts.error) throw parts.error;
+        if (processes.error) throw processes.error;
+        if (qrs.error) throw qrs.error;
+
+        document.getElementById("totalParts").textContent =
+            (parts.count ?? 0).toLocaleString("th-TH");
+
+        document.getElementById("totalProcesses").textContent =
+            (processes.count ?? 0).toLocaleString("th-TH");
+
+        document.getElementById("totalQR").textContent =
+            (qrs.count ?? 0).toLocaleString("th-TH");
+
+        status.textContent = "READY";
+        status.style.color = "#16a34a";
+
+    } catch (error) {
+
+        console.error("TNC Dashboard Stats:", error);
+
+        document.getElementById("totalParts").textContent = "!";
+        document.getElementById("totalProcesses").textContent = "!";
+        document.getElementById("totalQR").textContent = "!";
+
+        status.textContent = "ERROR";
+        status.style.color = "#dc2626";
+
+    }
+}
+
+document.addEventListener("DOMContentLoaded", loadDashboardStats);
+</script>
+
+</body>
+</html>

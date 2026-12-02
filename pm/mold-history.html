@@ -1,0 +1,1078 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PM History | TNC</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+:root {
+    --navy:#10233f;
+    --navy2:#1b3c63;
+    --blue:#2563eb;
+    --bg:#f3f6fb;
+    --white:#fff;
+    --text:#172b4d;
+    --muted:#718096;
+    --border:#e5eaf2;
+    --green:#16a36a;
+    --red:#dc3545;
+    --orange:#e99a18;
+}
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,"Tahoma",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
+.header{
+    background:linear-gradient(120deg,var(--navy),var(--navy2));
+    color:white;
+    padding:22px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    flex-wrap:wrap;
+    box-shadow:0 4px 15px #10233f20;
+}
+.header h1{margin:0;font-size:22px}
+.header p{margin:7px 0 0;color:#c6d5e8;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{
+    border:0;
+    border-radius:8px;
+    padding:10px 14px;
+    font-family:inherit;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:hover{opacity:.88}
+.btn-white{background:white;color:var(--navy)}
+.btn-blue{background:var(--blue);color:white}
+.btn-green{background:var(--green);color:white}
+.btn-gray{background:#edf1f7;color:#334155}
+.btn-dark{background:#263b57;color:white}
+.container{max-width:1550px;margin:auto;padding:24px}
+.toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:18px;
+}
+.connection{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:#aaa}
+.dot.online{background:var(--green)}
+.dot.offline{background:var(--red)}
+.kpi-grid{
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:14px;
+    margin-bottom:18px;
+}
+.kpi{
+    background:white;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:17px;
+    min-height:115px;
+    box-shadow:0 3px 12px #10233f08;
+}
+.kpi-label{font-size:11px;color:var(--muted);font-weight:bold}
+.kpi-value{font-size:28px;font-weight:bold;margin-top:12px;color:var(--navy)}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.grid{
+    display:grid;
+    grid-template-columns:1.35fr 1fr;
+    gap:16px;
+    margin-bottom:17px;
+}
+.panel{
+    background:white;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:19px;
+    min-width:0;
+    box-shadow:0 3px 12px #10233f08;
+}
+.panel-title{font-size:14px;font-weight:bold;color:var(--navy)}
+.panel-sub{font-size:11px;color:var(--muted);margin-top:5px;margin-bottom:16px}
+.chart-box{height:260px;position:relative}
+.filter-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+    margin:15px 0;
+}
+input,select{
+    border:1px solid #dce3ed;
+    border-radius:8px;
+    padding:10px 11px;
+    background:white;
+    color:var(--text);
+    font-family:inherit;
+    font-size:12px;
+    outline:none;
+}
+input:focus,select:focus{border-color:var(--blue)}
+.search{flex:1;min-width:220px}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+table{width:100%;border-collapse:collapse;min-width:1100px;font-size:12px}
+thead{background:#f1f5fa}
+th{
+    text-align:left;
+    padding:12px 10px;
+    color:#52647c;
+    white-space:nowrap;
+    font-size:11px;
+}
+td{
+    padding:11px 10px;
+    border-top:1px solid #edf0f5;
+    white-space:nowrap;
+}
+tbody tr:hover{background:#f8faff}
+.empty{text-align:center;color:var(--muted);padding:30px!important}
+.badge{
+    display:inline-block;
+    border-radius:20px;
+    padding:4px 8px;
+    font-size:10px;
+    font-weight:bold;
+}
+.badge-good{background:#e1f7ed;color:#087c4b}
+.badge-bad{background:#ffe5e7;color:#c62838}
+.badge-pending{background:#fff2d9;color:#a56800}
+.detail-btn{background:#eaf1ff;color:#2458b5;padding:7px 10px;font-size:11px}
+.pagination{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:13px;
+    font-size:12px;
+    color:var(--muted);
+}
+.page-buttons{display:flex;gap:6px}
+.page-buttons button{padding:7px 11px}
+.modal{
+    position:fixed;
+    inset:0;
+    z-index:1000;
+    background:#08172dcc;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    padding:18px;
+}
+.modal.show{display:flex}
+.modal-content{
+    background:white;
+    width:100%;
+    max-width:900px;
+    max-height:92vh;
+    overflow:auto;
+    border-radius:14px;
+    padding:22px;
+}
+.modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid var(--border);
+    padding-bottom:13px;
+    margin-bottom:16px;
+}
+.modal-header h2{font-size:17px;margin:0}
+.close-btn{background:#edf1f7;font-size:18px;padding:5px 11px}
+.detail-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:9px;
+    margin-bottom:17px;
+}
+.detail-item{background:#f5f7fb;padding:11px;border-radius:8px}
+.detail-label{font-size:10px;color:var(--muted);margin-bottom:6px}
+.detail-value{font-size:13px;font-weight:bold;word-break:break-word}
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check-item{
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px;
+    font-size:12px;
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+}
+.loading{opacity:.55;pointer-events:none}
+.footer-note{text-align:right;color:var(--muted);font-size:11px;margin-top:10px}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.container{padding:14px}}
+@media(max-width:550px){
+    .header{padding:17px}
+    .header h1{font-size:19px}
+    .kpi-grid{grid-template-columns:repeat(2,1fr);gap:9px}
+    .kpi{padding:12px}
+    .kpi-value{font-size:23px}
+    .detail-grid{grid-template-columns:1fr 1fr}
+    .check-grid{grid-template-columns:1fr}
+}
+@media print{
+    .header-actions,.toolbar,.filter-row,.pagination,.detail-btn{display:none!important}
+    body{background:white}
+    .container{max-width:none;padding:0}
+    .panel,.kpi{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <div>
+        <h1>PM HISTORY</h1>
+        <p>TNC | DIE PREVENTIVE CHECK LIST HISTORY</p>
+    </div>
+    <div class="actions">
+        <button class="btn-white" onclick="location.href='pm-dashboard.html'">DASHBOARD</button>
+        <button class="btn-white" onclick="location.href='pm-check.html'">＋ PM CHECK</button>
+        <button class="btn-green" onclick="exportExcel()">EXPORT EXCEL</button>
+        <button class="btn-white" onclick="window.print()">PRINT</button>
+    </div>
+</header>
+
+<main class="container">
+
+    <div class="toolbar">
+        <div class="connection">
+            <span class="dot" id="connectionDot"></span>
+            <span id="connectionText">กำลังเชื่อมต่อฐานข้อมูล...</span>
+        </div>
+        <div class="actions">
+            <button class="btn-blue" onclick="loadHistory()">⟳ Refresh</button>
+            <button class="btn-gray" onclick="resetFilters()">Reset Filter</button>
+        </div>
+    </div>
+
+    <section class="kpi-grid">
+        <div class="kpi">
+            <div class="kpi-label">TOTAL RECORDS</div>
+            <div class="kpi-value" id="totalRecords">0</div>
+            <div class="kpi-sub">รายการตรวจทั้งหมด</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">NORMAL</div>
+            <div class="kpi-value" style="color:#16a36a" id="totalNormal">0</div>
+            <div class="kpi-sub">ผลตรวจปกติ</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">DEFECT</div>
+            <div class="kpi-value" style="color:#dc3545" id="totalDefect">0</div>
+            <div class="kpi-sub">ผลตรวจพบปัญหา</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">N/A</div>
+            <div class="kpi-value" id="totalNA">0</div>
+            <div class="kpi-sub">รายการไม่เกี่ยวข้อง</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">PENDING</div>
+            <div class="kpi-value" style="color:#e99a18" id="totalPending">0</div>
+            <div class="kpi-sub">รายการยังไม่ตรวจ</div>
+        </div>
+    </section>
+
+    <section class="grid">
+        <div class="panel">
+            <div class="panel-title">MONTHLY PM TREND</div>
+            <div class="panel-sub">แนวโน้มการตรวจ PM รายเดือน</div>
+            <div class="chart-box"><canvas id="monthlyChart"></canvas></div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">INSPECTION RESULT</div>
+            <div class="panel-sub">สัดส่วนผลการตรวจ</div>
+            <div class="chart-box"><canvas id="resultChart"></canvas></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-title">PM HISTORY RECORDS</div>
+        <div class="panel-sub">ค้นหา กรองข้อมูล และเปิดดูรายละเอียดการตรวจ PM</div>
+
+        <div class="filter-row">
+            <input class="search" id="keyword"
+                placeholder="ค้นหา PART NO / CUSTOMER / PROCESS / ผู้ตรวจ / ผู้อนุมัติ / หมายเหตุ"
+                oninput="applyFilters()">
+
+            <input type="date" id="dateFrom" onchange="applyFilters()">
+            <input type="date" id="dateTo" onchange="applyFilters()">
+
+            <select id="resultFilter" onchange="applyFilters()">
+                <option value="">ทุกสถานะ</option>
+                <option value="defect">พบ DEFECT</option>
+                <option value="pending">มี PENDING</option>
+                <option value="complete">ตรวจครบ ไม่มี DEFECT</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>DATE</th>
+                        <th>PART NO</th>
+                        <th>CUSTOMER</th>
+                        <th>PROCESS</th>
+                        <th>PASSED SHOTS</th>
+                        <th>NORMAL</th>
+                        <th>DEFECT</th>
+                        <th>N/A</th>
+                        <th>PENDING</th>
+                        <th>DURATION</th>
+                        <th>CHECKED BY</th>
+                        <th>APPROVED BY</th>
+                        <th>DETAIL</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTable">
+                    <tr><td colspan="13" class="empty">กำลังโหลดข้อมูล...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pagination">
+            <span id="pageInfo">0 รายการ</span>
+            <div class="page-buttons">
+                <button class="btn-gray" onclick="changePage(-1)">ก่อนหน้า</button>
+                <button class="btn-gray" onclick="changePage(1)">ถัดไป</button>
+            </div>
+        </div>
+        <div class="footer-note" id="filterCount">-</div>
+    </section>
+
+</main>
+
+<!-- Detail Modal -->
+<div class="modal" id="detailModal" onclick="if(event.target===this)closeDetail()">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>PM CHECK DETAILS</h2>
+            <button class="close-btn" onclick="closeDetail()">×</button>
+        </div>
+        <div id="detailContent"></div>
+    </div>
+</div>
+
+<script src="../Assets/js/supabase.js"></script>
+
+<script>
+"use strict";
+
+/* =====================================================
+   TNC PM HISTORY
+   Read:
+   tnc_pm_checklists
+   tnc_processes
+   tnc_parts
+
+   ไม่ใช้ mold_checklists
+   ไม่บันทึก PART / PROCESS ซ้ำ
+===================================================== */
+
+const db = window.TNC?.db;
+
+let allRecords = [];
+let filteredRecords = [];
+let currentPage = 1;
+const PAGE_SIZE = 30;
+
+let monthlyChart = null;
+let resultChart = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value){
+    return String(value ?? "").replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function num(value){
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+}
+
+function parseDate(value){
+    if(!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function recordDate(record){
+    return record.check_date || record.created_at || "";
+}
+
+function formatDate(value){
+    if(!value) return "-";
+    const d = parseDate(value);
+    if(!d) return String(value);
+
+    return d.toLocaleDateString("th-TH",{
+        day:"2-digit",
+        month:"2-digit",
+        year:"2-digit"
+    });
+}
+
+function setConnection(ok,message){
+    $("connectionDot").className = "dot " + (ok?"online":"offline");
+    $("connectionText").textContent = message;
+}
+
+function normalizeResult(value){
+    const v = String(value ?? "").trim().toLowerCase();
+
+    if(["normal","ปกติ","ผ่าน","pass"].includes(v)) return "Normal";
+    if(["defect","ผิดปกติ","เสีย","ไม่ผ่าน","fail"].includes(v)) return "Defect";
+    if(["n/a","na","ไม่เกี่ยวข้อง"].includes(v)) return "N/A";
+    if(["pending","ยังไม่ตรวจ","รอตรวจ",""].includes(v)) return "Pending";
+
+    return "Pending";
+}
+
+function resultValue(item){
+    if(typeof item === "string") return item;
+    return item?.result ?? item?.status ?? item?.value ?? "";
+}
+
+function getCounts(record){
+    const results = Array.isArray(record.results) ? record.results : [];
+
+    if(results.length){
+        const c = {normal:0,defect:0,na:0,pending:0};
+
+        results.forEach(item=>{
+            const r = normalizeResult(resultValue(item));
+            if(r==="Normal") c.normal++;
+            else if(r==="Defect") c.defect++;
+            else if(r==="N/A") c.na++;
+            else c.pending++;
+        });
+
+        return c;
+    }
+
+    return {
+        normal:num(record.normal_count),
+        defect:num(record.defect_count),
+        na:num(record.na_count),
+        pending:num(record.pending_count)
+    };
+}
+
+function splitChunks(items,size=400){
+    const output=[];
+    for(let i=0;i<items.length;i+=size){
+        output.push(items.slice(i,i+size));
+    }
+    return output;
+}
+
+async function fetchAllPM(){
+    const output=[];
+    const size=1000;
+    let start=0;
+
+    while(true){
+        const {data,error}=await db
+            .from("tnc_pm_checklists")
+            .select(`
+                id,
+                process_id,
+                check_date,
+                passed_shots,
+                pm_plan,
+                pm_tool,
+                die_prog,
+                die_single,
+                die_comp,
+                plate_new,
+                plate_old,
+                results,
+                normal_count,
+                defect_count,
+                na_count,
+                pending_count,
+                start_time,
+                end_time,
+                work_duration,
+                remarks,
+                checked_by,
+                approved_by,
+                created_at
+            `)
+            .order("created_at",{ascending:false})
+            .range(start,start+size-1);
+
+        if(error) throw error;
+
+        const rows=data||[];
+        output.push(...rows);
+
+        if(rows.length<size) break;
+        start+=size;
+    }
+
+    return output;
+}
+
+async function fetchRelated(table,columns,ids){
+    const output=[];
+
+    for(const group of splitChunks(ids)){
+        if(!group.length) continue;
+
+        const {data,error}=await db
+            .from(table)
+            .select(columns)
+            .in("id",group);
+
+        if(error) throw error;
+        output.push(...(data||[]));
+    }
+
+    return output;
+}
+
+async function loadHistory(){
+    if(!db){
+        setConnection(false,"ไม่พบ TNC Database");
+        alert("ไม่พบ window.TNC.db กรุณาตรวจสอบ Assets/js/supabase.js");
+        return;
+    }
+
+    document.body.classList.add("loading");
+
+    try{
+        setConnection(true,"กำลังโหลดประวัติ PM...");
+
+        // 1. โหลดรายการ PM ทั้งหมด
+        const pmRows=await fetchAllPM();
+
+        // 2. โหลด PROCESS ที่เกี่ยวข้อง
+        const processIds=[...new Set(
+            pmRows.map(r=>r.process_id).filter(Boolean)
+        )];
+
+        const processes=await fetchRelated(
+            "tnc_processes",
+            "id,part_id,process_order,process_name",
+            processIds
+        );
+
+        const processMap=new Map(
+            processes.map(p=>[String(p.id),p])
+        );
+
+        // 3. โหลด PART จาก PART MASTER
+        const partIds=[...new Set(
+            processes.map(p=>p.part_id).filter(Boolean)
+        )];
+
+        const parts=await fetchRelated(
+            "tnc_parts",
+            "id,customer,part_no,part_name",
+            partIds
+        );
+
+        const partMap=new Map(
+            parts.map(p=>[String(p.id),p])
+        );
+
+        // 4. JOIN ข้อมูลเพื่อแสดงผล
+        allRecords=pmRows.map(record=>{
+            const process=processMap.get(String(record.process_id));
+            const part=process
+                ?partMap.get(String(process.part_id))
+                :null;
+
+            return {
+                ...record,
+                part_id:part?.id??null,
+                part_no:part?.part_no||"-",
+                customer:part?.customer||"-",
+                part_name:part?.part_name||"",
+                process_name:process?.process_name||"-",
+                process_order:process?.process_order??null
+            };
+        });
+
+        setConnection(true,"เชื่อมต่อฐานข้อมูลสำเร็จ");
+
+        renderStatistics();
+        renderCharts();
+        applyFilters();
+
+    }catch(error){
+        console.error("PM History Error:",error);
+        setConnection(false,"โหลดข้อมูลไม่สำเร็จ");
+        alert("โหลดข้อมูล PM ไม่สำเร็จ\n"+(error.message||error));
+    }finally{
+        document.body.classList.remove("loading");
+    }
+}
+
+function renderStatistics(){
+    let normal=0,defect=0,na=0,pending=0;
+
+    allRecords.forEach(record=>{
+        const c=getCounts(record);
+        normal+=c.normal;
+        defect+=c.defect;
+        na+=c.na;
+        pending+=c.pending;
+    });
+
+    $("totalRecords").textContent=allRecords.length.toLocaleString();
+    $("totalNormal").textContent=normal.toLocaleString();
+    $("totalDefect").textContent=defect.toLocaleString();
+    $("totalNA").textContent=na.toLocaleString();
+    $("totalPending").textContent=pending.toLocaleString();
+}
+
+function renderCharts(){
+    const monthly=Array(12).fill(0);
+
+    allRecords.forEach(record=>{
+        const d=parseDate(recordDate(record));
+        if(d) monthly[d.getMonth()]++;
+    });
+
+    if(monthlyChart) monthlyChart.destroy();
+
+    monthlyChart=new Chart($("monthlyChart"),{
+        type:"bar",
+        data:{
+            labels:[
+                "Jan","Feb","Mar","Apr","May","Jun",
+                "Jul","Aug","Sep","Oct","Nov","Dec"
+            ],
+            datasets:[{
+                label:"PM Checks",
+                data:monthly,
+                backgroundColor:"#3478db",
+                borderRadius:6,
+                maxBarThickness:35
+            }]
+        },
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            plugins:{legend:{display:false}},
+            scales:{
+                y:{beginAtZero:true,ticks:{precision:0}},
+                x:{grid:{display:false}}
+            }
+        }
+    });
+
+    let normal=0,defect=0,na=0,pending=0;
+
+    allRecords.forEach(record=>{
+        const c=getCounts(record);
+        normal+=c.normal;
+        defect+=c.defect;
+        na+=c.na;
+        pending+=c.pending;
+    });
+
+    if(resultChart) resultChart.destroy();
+
+    resultChart=new Chart($("resultChart"),{
+        type:"doughnut",
+        data:{
+            labels:["Normal","Defect","N/A","Pending"],
+            datasets:[{
+                data:[normal,defect,na,pending],
+                backgroundColor:["#16a36a","#dc3545","#8b9bb1","#e99a18"],
+                borderColor:"#fff",
+                borderWidth:2
+            }]
+        },
+        options:{
+            responsive:true,
+            maintainAspectRatio:false,
+            cutout:"62%",
+            plugins:{
+                legend:{
+                    position:"bottom",
+                    labels:{usePointStyle:true,padding:16}
+                }
+            }
+        }
+    });
+}
+
+function applyFilters(){
+    const keyword=$("keyword").value.trim().toLowerCase();
+    const from=$("dateFrom").value;
+    const to=$("dateTo").value;
+    const resultFilter=$("resultFilter").value;
+
+    filteredRecords=allRecords.filter(record=>{
+        const text=[
+            record.part_no,
+            record.customer,
+            record.part_name,
+            record.process_name,
+            record.checked_by,
+            record.approved_by,
+            record.remarks
+        ].join(" ").toLowerCase();
+
+        if(keyword&&!text.includes(keyword)) return false;
+
+        const date=String(recordDate(record)).slice(0,10);
+
+        if(from&&date&&date<from) return false;
+        if(to&&date&&date>to) return false;
+
+        const c=getCounts(record);
+
+        if(resultFilter==="defect"&&c.defect===0) return false;
+        if(resultFilter==="pending"&&c.pending===0) return false;
+        if(resultFilter==="complete"&&(c.pending>0||c.defect>0)) return false;
+
+        return true;
+    });
+
+    filteredRecords.sort((a,b)=>
+        String(recordDate(b)).localeCompare(String(recordDate(a)))
+    );
+
+    currentPage=1;
+    renderTable();
+}
+
+function renderTable(){
+    const total=filteredRecords.length;
+    const pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+
+    if(currentPage>pages) currentPage=pages;
+
+    const start=(currentPage-1)*PAGE_SIZE;
+    const rows=filteredRecords.slice(start,start+PAGE_SIZE);
+
+    $("pageInfo").textContent=
+        `หน้า ${currentPage} / ${pages}`;
+
+    $("filterCount").textContent=
+        `พบ ${total.toLocaleString()} รายการ`;
+
+    if(!rows.length){
+        $("historyTable").innerHTML=
+            '<tr><td colspan="13" class="empty">ไม่พบประวัติ PM</td></tr>';
+        return;
+    }
+
+    $("historyTable").innerHTML=rows.map(record=>{
+        const c=getCounts(record);
+
+        return `
+            <tr>
+                <td>${escapeHTML(formatDate(recordDate(record)))}</td>
+                <td><strong>${escapeHTML(record.part_no)}</strong></td>
+                <td>${escapeHTML(record.customer)}</td>
+                <td>${escapeHTML(record.process_name)}</td>
+                <td>${num(record.passed_shots).toLocaleString()}</td>
+                <td style="color:#16a36a;font-weight:bold">${c.normal}</td>
+                <td style="color:#dc3545;font-weight:bold">${c.defect}</td>
+                <td>${c.na}</td>
+                <td>${c.pending}</td>
+                <td>${num(record.work_duration)} นาที</td>
+                <td>${escapeHTML(record.checked_by||"-")}</td>
+                <td>${escapeHTML(record.approved_by||"-")}</td>
+                <td>
+                    <button class="detail-btn"
+                        onclick="openDetail(${Number(record.id)})">
+                        ดูรายละเอียด
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function changePage(direction){
+    const pages=Math.max(1,Math.ceil(filteredRecords.length/PAGE_SIZE));
+    currentPage=Math.min(pages,Math.max(1,currentPage+direction));
+    renderTable();
+}
+
+function resetFilters(){
+    $("keyword").value="";
+    $("dateFrom").value="";
+    $("dateTo").value="";
+    $("resultFilter").value="";
+    applyFilters();
+}
+
+function flag(value){
+    return value?"✓ ใช่":"—";
+}
+
+function openDetail(id){
+    const record=allRecords.find(r=>Number(r.id)===Number(id));
+    if(!record) return;
+
+    const c=getCounts(record);
+    const results=Array.isArray(record.results)?record.results:[];
+
+    const flags=[
+        ["PM PLAN",record.pm_plan],
+        ["PM TOOL LIFE",record.pm_tool],
+        ["PROGRESSIVE",record.die_prog],
+        ["SINGLE",record.die_single],
+        ["COMPOUND",record.die_comp],
+        ["PLATE NEW",record.plate_new],
+        ["PLATE OLD",record.plate_old]
+    ];
+
+    const checklist=results.map((item,index)=>{
+        const name=item?.item||item?.name||`รายการตรวจ ${index+1}`;
+        const status=normalizeResult(resultValue(item));
+
+        let color="#a56800";
+        if(status==="Normal") color="#087c4b";
+        if(status==="Defect") color="#c62838";
+        if(status==="N/A") color="#64748b";
+
+        return `
+            <div class="check-item">
+                <span>${escapeHTML(item?.no??index+1)}. ${escapeHTML(name)}</span>
+                <strong style="color:${color}">${escapeHTML(status)}</strong>
+            </div>
+        `;
+    }).join("");
+
+    $("detailContent").innerHTML=`
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">PART NO</div>
+                <div class="detail-value">${escapeHTML(record.part_no)}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">CUSTOMER</div>
+                <div class="detail-value">${escapeHTML(record.customer)}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">PART NAME</div>
+                <div class="detail-value">${escapeHTML(record.part_name||"-")}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">PROCESS</div>
+                <div class="detail-value">${escapeHTML(record.process_name)}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">DATE</div>
+                <div class="detail-value">${escapeHTML(formatDate(recordDate(record)))}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">PASSED SHOTS</div>
+                <div class="detail-value">${num(record.passed_shots).toLocaleString()}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">START TIME</div>
+                <div class="detail-value">${escapeHTML(record.start_time||"-")}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">END TIME</div>
+                <div class="detail-value">${escapeHTML(record.end_time||"-")}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">DURATION</div>
+                <div class="detail-value">${num(record.work_duration)} นาที</div>
+            </div>
+        </div>
+
+        <h3 style="font-size:13px">INSPECTION TYPE</h3>
+        <div class="detail-grid">
+            ${flags.map(([name,value])=>`
+                <div class="detail-item">
+                    <div class="detail-label">${name}</div>
+                    <div class="detail-value">${flag(value)}</div>
+                </div>
+            `).join("")}
+        </div>
+
+        <h3 style="font-size:13px">INSPECTION SUMMARY</h3>
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">NORMAL</div>
+                <div class="detail-value" style="color:#16a36a">${c.normal}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">DEFECT</div>
+                <div class="detail-value" style="color:#dc3545">${c.defect}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">N/A</div>
+                <div class="detail-value">${c.na}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">PENDING</div>
+                <div class="detail-value">${c.pending}</div>
+            </div>
+        </div>
+
+        <h3 style="font-size:13px">CHECKLIST RESULTS</h3>
+        <div class="check-grid">
+            ${checklist||'<div class="empty">ไม่มีรายละเอียดรายการตรวจ</div>'}
+        </div>
+
+        <h3 style="font-size:13px;margin-top:20px">REMARKS</h3>
+        <div class="detail-item">${escapeHTML(record.remarks||"-")}</div>
+
+        <div class="detail-grid" style="margin-top:12px">
+            <div class="detail-item">
+                <div class="detail-label">CHECKED BY</div>
+                <div class="detail-value">${escapeHTML(record.checked_by||"-")}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">APPROVED BY</div>
+                <div class="detail-value">${escapeHTML(record.approved_by||"-")}</div>
+            </div>
+        </div>
+    `;
+
+    $("detailModal").classList.add("show");
+}
+
+function closeDetail(){
+    $("detailModal").classList.remove("show");
+}
+
+function exportExcel(){
+    if(!filteredRecords.length){
+        alert("ไม่มีข้อมูลสำหรับ Export");
+        return;
+    }
+
+    if(typeof XLSX==="undefined"){
+        alert("ไม่สามารถโหลด Excel Library ได้");
+        return;
+    }
+
+    // Sheet 1: Report
+    const reportRows=filteredRecords.map(record=>{
+        const c=getCounts(record);
+
+        return {
+            "Date":recordDate(record),
+            "Customer":record.customer,
+            "Part No":record.part_no,
+            "Part Name":record.part_name,
+            "Process":record.process_name,
+            "Passed Shots":record.passed_shots,
+            "PM Plan":record.pm_plan?"YES":"NO",
+            "PM Tool Life":record.pm_tool?"YES":"NO",
+            "Progressive":record.die_prog?"YES":"NO",
+            "Single":record.die_single?"YES":"NO",
+            "Compound":record.die_comp?"YES":"NO",
+            "Plate New":record.plate_new?"YES":"NO",
+            "Plate Old":record.plate_old?"YES":"NO",
+            "Normal":c.normal,
+            "Defect":c.defect,
+            "N/A":c.na,
+            "Pending":c.pending,
+            "Start Time":record.start_time,
+            "End Time":record.end_time,
+            "Duration (Minutes)":record.work_duration,
+            "Checked By":record.checked_by,
+            "Approved By":record.approved_by,
+            "Remarks":record.remarks
+        };
+    });
+
+    // Sheet 2: Summary
+    let normal=0,defect=0,na=0,pending=0;
+
+    filteredRecords.forEach(record=>{
+        const c=getCounts(record);
+        normal+=c.normal;
+        defect+=c.defect;
+        na+=c.na;
+        pending+=c.pending;
+    });
+
+    const summaryRows=[
+        {"Item":"Total Records","Value":filteredRecords.length},
+        {"Item":"Normal","Value":normal},
+        {"Item":"Defect","Value":defect},
+        {"Item":"N/A","Value":na},
+        {"Item":"Pending","Value":pending},
+        {"Item":"Export Date","Value":new Date().toLocaleString("th-TH")}
+    ];
+
+    // Sheet 3: Check Details
+    const detailRows=[];
+
+    filteredRecords.forEach(record=>{
+        const results=Array.isArray(record.results)?record.results:[];
+
+        results.forEach((item,index)=>{
+            detailRows.push({
+                "Date":recordDate(record),
+                "Customer":record.customer,
+                "Part No":record.part_no,
+                "Process":record.process_name,
+                "No":item?.no??index+1,
+                "Checklist":item?.item||item?.name||"",
+                "Result":normalizeResult(resultValue(item)),
+                "Checked By":record.checked_by,
+                "Approved By":record.approved_by
+            });
+        });
+    });
+
+    const wb=XLSX.utils.book_new();
+
+    const ws1=XLSX.utils.json_to_sheet(reportRows);
+    const ws2=XLSX.utils.json_to_sheet(summaryRows);
+    const ws3=XLSX.utils.json_to_sheet(detailRows);
+
+    ws1["!cols"]=[
+        {wch:14},{wch:12},{wch:18},{wch:25},{wch:18},
+        {wch:15},{wch:12},{wch:15},{wch:13},{wch:12},
+        {wch:13},{wch:12},{wch:12},{wch:10},{wch:10},
+        {wch:10},{wch:10},{wch:12},{wch:12},{wch:18},
+        {wch:20},{wch:20},{wch:35}
+    ];
+
+    XLSX.utils.book_append_sheet(wb,ws1,"PM Report");
+    XLSX.utils.book_append_sheet(wb,ws2,"Summary");
+    XLSX.utils.book_append_sheet(wb,ws3,"Check Details");
+
+    const filename=
+        "TNC_PM_History_"+new Date().toISOString().slice(0,10)+".xlsx";
+
+    XLSX.writeFile(wb,filename);
+}
+
+document.addEventListener("DOMContentLoaded",loadHistory);
+</script>
+
+</body>
+</html>

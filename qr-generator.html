@@ -1,0 +1,739 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR CENTER | TNC PART CENTER</title>
+
+<link rel="stylesheet" href="Assets/css/style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="Assets/js/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,"Segoe UI",sans-serif;
+    background:#f3f5f9;
+    color:#172033;
+}
+header{
+    background:#14233d;
+    color:white;
+    padding:22px 5%;
+}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#bdc9dc;font-size:13px}
+main{max-width:1400px;margin:25px auto;padding:0 18px}
+.card{
+    background:white;
+    border-radius:13px;
+    padding:20px;
+    margin-bottom:17px;
+    box-shadow:0 3px 14px rgba(0,0,0,.05);
+}
+h2{font-size:18px;margin:0 0 15px}
+.muted{color:#778197;font-size:13px;line-height:1.6}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+}
+.stat{
+    padding:16px;
+    background:#f5f7fb;
+    border-radius:10px;
+}
+.stat small{color:#718096}
+.stat strong{display:block;font-size:25px;margin-top:6px}
+.toolbar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:15px;
+}
+input,select{
+    padding:11px 13px;
+    border:1px solid #d7deea;
+    border-radius:8px;
+    font-size:13px;
+    min-width:170px;
+    outline:none;
+}
+input:focus,select:focus{border-color:#2563eb}
+button{
+    border:0;
+    border-radius:8px;
+    padding:11px 16px;
+    font-size:13px;
+    font-weight:bold;
+    cursor:pointer;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e8edf5;color:#26344c}
+.success{background:#059669;color:white}
+.dark{background:#14233d;color:white}
+.qr-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+    gap:15px;
+}
+.qr-card{
+    border:1px solid #e2e8f0;
+    border-radius:12px;
+    padding:16px;
+    text-align:center;
+    background:white;
+    break-inside:avoid;
+}
+.qr-card h3{
+    font-size:15px;
+    margin:0 0 6px;
+    overflow-wrap:anywhere;
+}
+.qr-card .part{
+    font-size:13px;
+    color:#526078;
+    margin-bottom:5px;
+}
+.qr-card .process{
+    font-size:12px;
+    color:#7a8599;
+    margin-bottom:12px;
+}
+.qr-image{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:165px;
+    margin:5px auto 12px;
+}
+.qr-image img,.qr-image canvas{
+    width:150px!important;
+    height:150px!important;
+}
+.qr-type{
+    display:inline-block;
+    padding:6px 13px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+    margin-bottom:8px;
+}
+.REPORT{background:#dbeafe;color:#1d4ed8}
+.PM{background:#dcfce7;color:#15803d}
+.SPARE{background:#ffedd5;color:#c2410c}
+.qr-url{
+    font-size:10px;
+    color:#8a94a6;
+    word-break:break-all;
+    margin-top:8px;
+}
+.qr-actions{
+    display:flex;
+    justify-content:center;
+    gap:7px;
+    margin-top:12px;
+}
+.qr-actions button{padding:8px 11px;font-size:11px}
+.status{
+    padding:13px 15px;
+    border-radius:9px;
+    background:#eff6ff;
+    color:#1d4ed8;
+    font-size:13px;
+    white-space:pre-wrap;
+    line-height:1.6;
+}
+.status.error{background:#fef2f2;color:#b91c1c}
+.status.ok{background:#ecfdf5;color:#047857}
+.empty{
+    text-align:center;
+    padding:40px 15px;
+    color:#8993a5;
+}
+.hidden{display:none!important}
+@media(max-width:700px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .toolbar input,.toolbar select{width:100%}
+}
+@media print{
+    @page{size:A4;margin:10mm}
+    body{background:white}
+    header,.no-print,.toolbar,.qr-actions{display:none!important}
+    main{max-width:none;margin:0;padding:0}
+    .card{box-shadow:none;padding:0;margin:0}
+    .stats{display:none}
+    .qr-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+    .qr-card{
+        border:1px solid #bbb;
+        padding:9px;
+        border-radius:5px;
+    }
+    .qr-image{min-height:125px}
+    .qr-image img,.qr-image canvas{
+        width:115px!important;
+        height:115px!important;
+    }
+    .qr-url{font-size:7px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>TNC PART CENTER</h1>
+    <p>QR CENTER | ระบบจัดการ QR CODE แยกตาม PART และ PROCESS</p>
+</header>
+
+<main>
+
+<section class="card">
+    <h2>QR Dashboard</h2>
+
+    <div class="stats">
+        <div class="stat">
+            <small>จำนวน PART</small>
+            <strong id="partTotal">0</strong>
+        </div>
+        <div class="stat">
+            <small>จำนวน PROCESS</small>
+            <strong id="processTotal">0</strong>
+        </div>
+        <div class="stat">
+            <small>REPORT QR</small>
+            <strong id="reportTotal">0</strong>
+        </div>
+        <div class="stat">
+            <small>PM + SPARE QR</small>
+            <strong id="otherTotal">0</strong>
+        </div>
+    </div>
+</section>
+
+<section class="card no-print">
+    <h2>ค้นหาและจัดการ QR</h2>
+
+    <div class="toolbar">
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="ค้นหา CUSTOMER / PART NO / PART NAME / PROCESS"
+        >
+
+        <select id="typeFilter">
+            <option value="ALL">QR ทุกประเภท</option>
+            <option value="REPORT">REPORT</option>
+            <option value="PM">PM CHECK</option>
+            <option value="SPARE">SPARE</option>
+        </select>
+
+        <button class="primary" id="refreshBtn">รีเฟรชข้อมูล</button>
+        <button class="success" id="printBtn">พิมพ์ QR ทั้งหมด</button>
+    </div>
+
+    <p class="muted">
+        QR ถูกสร้างอัตโนมัติเมื่อเพิ่ม PROCESS ใหม่
+        หน้านี้ใช้แสดงและพิมพ์ QR ที่อยู่ในฐานข้อมูลกลาง
+    </p>
+</section>
+
+<section class="card">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+        <h2 style="margin:0">รายการ QR CODE</h2>
+        <span class="muted" id="shownCount">0 รายการ</span>
+    </div>
+
+    <div id="statusBox" class="status" style="margin-top:15px">
+        กำลังโหลดข้อมูลจาก Supabase...
+    </div>
+
+    <div id="qrGrid" class="qr-grid" style="margin-top:17px"></div>
+
+    <div id="emptyBox" class="empty hidden">
+        ไม่พบ QR CODE ที่ตรงกับการค้นหา
+    </div>
+</section>
+
+</main>
+
+<script>
+"use strict";
+
+// ==========================================
+// TNC QR CENTER CONFIG
+// ==========================================
+
+// ปลายทางจริงของแต่ละระบบใน GitHub Pages
+const QR_PAGES = {
+    REPORT: "Report/daily-report.html",
+    PM: "Pm/pm-check.html",
+    SPARE: "Spare/spare-parts.html"
+};
+
+const QR_ORDER = ["REPORT", "PM", "SPARE"];
+const PAGE_SIZE = 1000;
+
+let allQR = [];
+let loading = false;
+
+const $ = id => document.getElementById(id);
+
+// ==========================================
+// UTILITIES
+// ==========================================
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function showStatus(message, type="") {
+    const box = $("statusBox");
+    box.textContent = message;
+    box.className = "status " + type;
+}
+
+function makeQRUrl(type, token) {
+    const page = QR_PAGES[type];
+
+    if (!page) {
+        throw new Error("ไม่พบปลายทางของ QR ประเภท " + type);
+    }
+
+    if (!token) {
+        throw new Error("QR ไม่มี Token");
+    }
+
+    const target = new URL(page, location.href);
+    target.searchParams.set("token", token);
+
+    return target.href;
+}
+
+function getRelation(value) {
+    // รองรับกรณี Supabase ส่ง relation เป็น object หรือ array
+    if (Array.isArray(value)) return value[0] || null;
+    return value || null;
+}
+
+// ==========================================
+// LOAD ALL QR WITH PAGINATION
+// ==========================================
+
+async function getAllQRRows() {
+    const db = window.TNC.db;
+    const result = [];
+
+    let from = 0;
+
+    while (true) {
+        const to = from + PAGE_SIZE - 1;
+
+        const { data, error } = await db
+            .from("tnc_qr_codes")
+            .select(`
+                id,
+                process_id,
+                qr_type,
+                qr_token,
+                active,
+                tnc_processes!inner (
+                    id,
+                    process_order,
+                    process_name,
+                    active,
+                    part_id,
+                    tnc_parts!inner (
+                        id,
+                        customer,
+                        part_no,
+                        part_name,
+                        active,
+                        sort_order
+                    )
+                )
+            `)
+            .order("id", { ascending: true })
+            .range(from, to);
+
+        if (error) throw error;
+
+        const rows = data || [];
+        result.push(...rows);
+
+        if (rows.length < PAGE_SIZE) break;
+
+        from += PAGE_SIZE;
+    }
+
+    return result;
+}
+
+// ==========================================
+// LOAD DATA
+// ==========================================
+
+async function loadQR() {
+    if (loading) return;
+
+    loading = true;
+
+    $("refreshBtn").disabled = true;
+    $("qrGrid").innerHTML = "";
+    $("emptyBox").classList.add("hidden");
+    $("shownCount").textContent = "กำลังโหลด...";
+
+    try {
+        if (!window.TNC?.db) {
+            throw new Error(
+                "ไม่พบ Supabase connection กรุณาตรวจสอบ Assets/js/supabase.js"
+            );
+        }
+
+        if (!window.QRCode) {
+            throw new Error("ไม่สามารถโหลด QRCode library ได้");
+        }
+
+        showStatus("กำลังโหลด QR CODE จากฐานข้อมูล...");
+
+        const rows = await getAllQRRows();
+
+        allQR = rows
+            .map(item => {
+                const process = getRelation(item.tnc_processes);
+                const part = getRelation(process?.tnc_parts);
+
+                return {
+                    ...item,
+                    tnc_processes: process
+                        ? {
+                            ...process,
+                            tnc_parts: part
+                        }
+                        : null
+                };
+            })
+            .filter(item =>
+                item.active === true &&
+                item.tnc_processes?.active === true &&
+                item.tnc_processes?.tnc_parts?.active === true &&
+                QR_ORDER.includes(item.qr_type) &&
+                item.qr_token
+            );
+
+        allQR.sort((a, b) => {
+            const partA = a.tnc_processes.tnc_parts;
+            const partB = b.tnc_processes.tnc_parts;
+
+            const sortA = Number(partA.sort_order || 0);
+            const sortB = Number(partB.sort_order || 0);
+
+            if (sortA !== sortB) return sortA - sortB;
+
+            const partCompare = String(partA.part_no || "")
+                .localeCompare(String(partB.part_no || ""), undefined, {
+                    numeric: true
+                });
+
+            if (partCompare !== 0) return partCompare;
+
+            const orderA = Number(a.tnc_processes.process_order || 0);
+            const orderB = Number(b.tnc_processes.process_order || 0);
+
+            if (orderA !== orderB) return orderA - orderB;
+
+            return QR_ORDER.indexOf(a.qr_type) -
+                   QR_ORDER.indexOf(b.qr_type);
+        });
+
+        updateDashboard();
+        renderQR();
+
+        showStatus(
+            `โหลดข้อมูลสำเร็จ ${allQR.length.toLocaleString()} QR CODE`,
+            "ok"
+        );
+
+    } catch(error) {
+        console.error("QR CENTER:", error);
+
+        showStatus(
+            "โหลดข้อมูลไม่สำเร็จ\n" +
+            (error.message || String(error)) +
+            "\n\nตรวจสอบ Supabase connection, RLS และ Foreign Key ของตาราง",
+            "error"
+        );
+
+        $("shownCount").textContent = "โหลดไม่สำเร็จ";
+
+    } finally {
+        loading = false;
+        $("refreshBtn").disabled = false;
+    }
+}
+
+// ==========================================
+// DASHBOARD
+// ==========================================
+
+function updateDashboard() {
+    const partSet = new Set();
+    const processSet = new Set();
+
+    let report = 0;
+    let other = 0;
+
+    allQR.forEach(item => {
+        const process = item.tnc_processes;
+        const part = process.tnc_parts;
+
+        partSet.add(part.id);
+        processSet.add(process.id);
+
+        if (item.qr_type === "REPORT") {
+            report++;
+        } else {
+            other++;
+        }
+    });
+
+    $("partTotal").textContent = partSet.size.toLocaleString();
+    $("processTotal").textContent = processSet.size.toLocaleString();
+    $("reportTotal").textContent = report.toLocaleString();
+    $("otherTotal").textContent = other.toLocaleString();
+}
+
+// ==========================================
+// RENDER QR
+// ==========================================
+
+function renderQR() {
+    const keyword = $("searchInput").value.trim().toLowerCase();
+    const type = $("typeFilter").value;
+
+    const filtered = allQR.filter(item => {
+        const process = item.tnc_processes;
+        const part = process.tnc_parts;
+
+        const text = [
+            part.customer,
+            part.part_no,
+            part.part_name,
+            process.process_name,
+            process.process_order,
+            item.qr_type
+        ].join(" ").toLowerCase();
+
+        return text.includes(keyword) &&
+            (type === "ALL" || item.qr_type === type);
+    });
+
+    const grid = $("qrGrid");
+    grid.innerHTML = "";
+
+    $("shownCount").textContent =
+        `${filtered.length.toLocaleString()} รายการ`;
+
+    $("emptyBox").classList.toggle(
+        "hidden",
+        filtered.length > 0
+    );
+
+    filtered.forEach(item => {
+        const process = item.tnc_processes;
+        const part = process.tnc_parts;
+
+        let url;
+
+        try {
+            url = makeQRUrl(item.qr_type, item.qr_token);
+        } catch(error) {
+            console.error(error);
+            return;
+        }
+
+        const card = document.createElement("div");
+        card.className = "qr-card";
+
+        card.innerHTML = `
+            <div class="qr-type ${escapeHTML(item.qr_type)}">
+                ${escapeHTML(item.qr_type)}
+            </div>
+
+            <h3>${escapeHTML(part.part_no)}</h3>
+
+            <div class="part">
+                ${escapeHTML(part.customer)} |
+                ${escapeHTML(part.part_name || "-")}
+            </div>
+
+            <div class="process">
+                PROCESS ${escapeHTML(process.process_order)}
+                : ${escapeHTML(process.process_name)}
+            </div>
+
+            <div class="qr-image"></div>
+
+            <div class="qr-url">${escapeHTML(url)}</div>
+
+            <div class="qr-actions no-print">
+                <button class="secondary copy-btn">คัดลอก URL</button>
+                <button class="primary print-one-btn">พิมพ์ QR</button>
+            </div>
+        `;
+
+        const qrContainer = card.querySelector(".qr-image");
+
+        new QRCode(qrContainer, {
+            text: url,
+            width: 180,
+            height: 180,
+            colorDark: "#14233d",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        card.querySelector(".copy-btn").addEventListener(
+            "click",
+            async () => {
+                try {
+                    await navigator.clipboard.writeText(url);
+                    alert("คัดลอก URL เรียบร้อย");
+                } catch(error) {
+                    prompt("คัดลอก URL นี้", url);
+                }
+            }
+        );
+
+        card.querySelector(".print-one-btn").addEventListener(
+            "click",
+            () => printSingleCard(card)
+        );
+
+        grid.appendChild(card);
+    });
+}
+
+// ==========================================
+// PRINT SINGLE QR
+// ==========================================
+
+function printSingleCard(card) {
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        alert("กรุณาอนุญาต Popup เพื่อพิมพ์ QR");
+        return;
+    }
+
+    const canvas = card.querySelector(".qr-image canvas");
+    const image = card.querySelector(".qr-image img");
+
+    let qrSource = "";
+
+    if (canvas) {
+        qrSource = canvas.toDataURL("image/png");
+    } else if (image) {
+        qrSource = image.src;
+    }
+
+    const title = escapeHTML(
+        card.querySelector("h3")?.textContent || "TNC QR"
+    );
+
+    const detail = escapeHTML(
+        card.querySelector(".part")?.textContent || ""
+    );
+
+    const process = escapeHTML(
+        card.querySelector(".process")?.textContent || ""
+    );
+
+    const type = escapeHTML(
+        card.querySelector(".qr-type")?.textContent || ""
+    );
+
+    const url = escapeHTML(
+        card.querySelector(".qr-url")?.textContent || ""
+    );
+
+    const qrHTML = qrSource
+        ? `<img src="${qrSource}" style="width:220px;height:220px">`
+        : "";
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>TNC QR - ${title}</title>
+            <style>
+                body{
+                    font-family:Arial,sans-serif;
+                    text-align:center;
+                    padding:25px;
+                }
+                .label{
+                    width:320px;
+                    border:1px solid #aaa;
+                    padding:18px;
+                    margin:auto;
+                }
+                h2{font-size:21px;margin:10px 0}
+                p{font-size:13px}
+                .type{font-weight:bold;margin:8px}
+                .url{font-size:9px;word-break:break-all}
+            </style>
+        </head>
+        <body>
+            <div class="label">
+                <div class="type">${type}</div>
+                <h2>${title}</h2>
+                <p>${detail}</p>
+                <p>${process}</p>
+                ${qrHTML}
+                <p class="url">${url}</p>
+            </div>
+            <script>
+                window.onload = function(){
+                    window.print();
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+}
+
+// ==========================================
+// EVENTS
+// ==========================================
+
+$("searchInput").addEventListener("input", renderQR);
+$("typeFilter").addEventListener("change", renderQR);
+$("refreshBtn").addEventListener("click", loadQR);
+
+$("printBtn").addEventListener("click", () => {
+    window.print();
+});
+
+// ==========================================
+// START
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", loadQR);
+</script>
+
+</body>
+</html>

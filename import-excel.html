@@ -1,0 +1,957 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import Excel | TNC PART CENTER</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial,"Segoe UI",sans-serif;
+    background:#f3f5f9;
+    color:#172033;
+}
+header{
+    background:#14233d;
+    color:white;
+    padding:22px 5%;
+}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#bdc9dc;font-size:13px}
+main{max-width:1200px;margin:28px auto;padding:0 18px}
+.card{
+    background:white;
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:18px;
+    box-shadow:0 3px 15px rgba(0,0,0,.05);
+}
+h2{font-size:18px;margin:0 0 15px}
+.muted{color:#778197;font-size:13px;line-height:1.7}
+.upload-area{
+    border:2px dashed #aab8cc;
+    border-radius:12px;
+    padding:35px 15px;
+    text-align:center;
+    background:#f9fbff;
+}
+.upload-area strong{display:block;font-size:16px;margin-bottom:10px}
+input[type=file]{max-width:100%;margin:12px}
+button{
+    border:0;
+    border-radius:8px;
+    padding:11px 18px;
+    font-weight:bold;
+    cursor:pointer;
+    font-size:13px;
+}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:#2563eb;color:white}
+.success{background:#059669;color:white}
+.secondary{background:#e8edf5;color:#26344c}
+.danger{background:#dc2626;color:white}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-top:18px;
+}
+.stat{
+    background:#f5f7fb;
+    padding:16px;
+    border-radius:10px;
+}
+.stat small{color:#748096}
+.stat strong{display:block;font-size:25px;margin-top:7px}
+.table-wrap{overflow:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;min-width:650px;font-size:13px}
+th,td{padding:11px 12px;border-bottom:1px solid #e8edf3;text-align:left}
+th{background:#f3f6fb;color:#53627a;white-space:nowrap}
+.status{
+    padding:12px 15px;
+    border-radius:9px;
+    background:#eff6ff;
+    color:#1d4ed8;
+    margin-top:15px;
+    font-size:13px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+}
+.status.error{background:#fef2f2;color:#b91c1c}
+.status.ok{background:#ecfdf5;color:#047857}
+.status.warning{background:#fff7ed;color:#9a3412}
+.progress{
+    height:9px;
+    background:#e5eaf1;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:12px;
+}
+.progress div{
+    height:100%;
+    width:0;
+    background:#2563eb;
+    transition:width .2s;
+}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.hidden{display:none}
+.note{
+    background:#fff7ed;
+    color:#9a3412;
+    padding:13px;
+    border-radius:9px;
+    font-size:13px;
+    line-height:1.7;
+    margin-top:15px;
+}
+@media(max-width:600px){
+    .stats{grid-template-columns:1fr}
+    .card{padding:16px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>TNC PART CENTER</h1>
+    <p>ระบบนำเข้าข้อมูล PART MASTER และ PROCESS จาก Excel</p>
+</header>
+
+<main>
+
+<section class="card">
+    <h2>01 — เลือกไฟล์ Excel</h2>
+    <p class="muted">
+        รองรับไฟล์ .xlsx และ .xls
+        โดยใช้หัวคอลัมน์ CUSTOMER, PART NO, PART NAME และ PROCESS
+    </p>
+
+    <div class="upload-area">
+        <strong>เลือกไฟล์ Excel ที่ต้องการนำเข้า</strong>
+        <div class="muted">ระบบจะอ่านและตรวจสอบข้อมูลก่อนบันทึกจริง</div>
+        <input type="file" id="excelFile" accept=".xlsx,.xls">
+    </div>
+
+    <div class="note">
+        ข้อควรระวัง: คอลัมน์ PART NO ควรตั้งเป็น Text ใน Excel
+        ก่อนบันทึกไฟล์ โดยเฉพาะ PART NO ที่มีเลข 0 นำหน้า
+        เพราะถ้า Excel บันทึกเป็นตัวเลขไปแล้ว เลข 0 ที่ถูกตัดออกอาจกู้คืนไม่ได้
+    </div>
+</section>
+
+<section class="card hidden" id="previewSection">
+    <h2>02 — ตรวจสอบข้อมูลก่อนนำเข้า</h2>
+
+    <div class="stats">
+        <div class="stat">
+            <small>จำนวน PART</small>
+            <strong id="partCount">0</strong>
+        </div>
+        <div class="stat">
+            <small>จำนวน PROCESS</small>
+            <strong id="processCount">0</strong>
+        </div>
+        <div class="stat">
+            <small>QR สำหรับ PROCESS ใหม่</small>
+            <strong id="qrCount">0</strong>
+        </div>
+    </div>
+
+    <div id="previewStatus" class="status">
+        กรุณาตรวจสอบข้อมูลก่อนนำเข้า
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ลำดับ</th>
+                    <th>CUSTOMER</th>
+                    <th>PART NO</th>
+                    <th>PART NAME</th>
+                    <th>PROCESS</th>
+                </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+        </table>
+    </div>
+
+    <p class="muted" id="previewMore"></p>
+
+    <div class="actions">
+        <button class="success" id="importBtn" disabled>
+            ตรวจสอบฐานข้อมูลและนำเข้า
+        </button>
+        <button class="secondary" id="cancelBtn">
+            ยกเลิก / เลือกไฟล์ใหม่
+        </button>
+    </div>
+</section>
+
+<section class="card hidden" id="importSection">
+    <h2>03 — กำลังนำเข้าข้อมูล</h2>
+    <div id="importStatus" class="status">กำลังเตรียมข้อมูล...</div>
+    <div class="progress"><div id="progressBar"></div></div>
+</section>
+
+<section class="card hidden" id="resultSection">
+    <h2>04 — ผลการนำเข้า</h2>
+    <div id="resultStatus" class="status"></div>
+
+    <div class="stats">
+        <div class="stat">
+            <small>PART ที่เพิ่มใหม่</small>
+            <strong id="resultParts">0</strong>
+        </div>
+        <div class="stat">
+            <small>PROCESS ที่เพิ่มใหม่</small>
+            <strong id="resultProcesses">0</strong>
+        </div>
+        <div class="stat">
+            <small>QR ที่ควรสร้างเพิ่ม</small>
+            <strong id="resultQR">0</strong>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="primary" onclick="location.reload()">นำเข้าไฟล์ใหม่</button>
+        <button class="secondary" onclick="location.href='index.html'">กลับหน้าหลัก</button>
+    </div>
+</section>
+
+</main>
+
+<script>
+// ==========================================
+// SUPABASE CONFIG
+// ==========================================
+
+const SUPABASE_URL = "ใส่_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "ใส่_SUPABASE_ANON_KEY";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+// ==========================================
+// STATE
+// ==========================================
+
+let partGroups = [];
+let totalProcesses = 0;
+let previewProcessRows = [];
+
+const $ = id => document.getElementById(id);
+
+function showStatus(id, message, type="") {
+    const el = $(id);
+    el.textContent = message;
+    el.className = "status " + type;
+}
+
+function normalizeHeader(value) {
+    return String(value ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "")
+        .replace(/[_-]/g, "");
+}
+
+function cleanValue(value) {
+    return String(value ?? "").trim();
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function makePartKey(customer, partNo) {
+    return JSON.stringify([
+        cleanValue(customer),
+        cleanValue(partNo)
+    ]);
+}
+
+function updateProgress(percent) {
+    $("progressBar").style.width =
+        Math.max(0, Math.min(100, percent)) + "%";
+}
+
+function sleepFrame() {
+    return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+// ==========================================
+// FIND EXCEL COLUMNS
+// ==========================================
+
+function findColumn(headers, aliases) {
+    return headers.findIndex(header =>
+        aliases.includes(normalizeHeader(header))
+    );
+}
+
+// ==========================================
+// READ EXCEL
+// ==========================================
+
+$("excelFile").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+        if (!/\.(xlsx|xls)$/i.test(file.name)) {
+            throw new Error("กรุณาเลือกไฟล์ Excel .xlsx หรือ .xls");
+        }
+
+        const buffer = await file.arrayBuffer();
+
+        const workbook = XLSX.read(buffer, {
+            type: "array",
+            cellDates: false
+        });
+
+        const sheetName = workbook.SheetNames[0];
+        const sheet = workbook.Sheets[sheetName];
+
+        if (!sheet) {
+            throw new Error("ไม่พบ Sheet ในไฟล์ Excel");
+        }
+
+        const matrix = XLSX.utils.sheet_to_json(sheet, {
+            header: 1,
+            defval: "",
+            raw: false,
+            blankrows: true
+        });
+
+        if (!matrix.length) {
+            throw new Error("ไม่พบข้อมูลใน Excel");
+        }
+
+        const headers = matrix[0];
+
+        const colCustomer = findColumn(headers, ["customer"]);
+        const colPartNo = findColumn(headers, ["partno","pratno"]);
+        const colPartName = findColumn(headers, ["partname"]);
+        const colProcess = findColumn(headers, ["process"]);
+
+        if ([colCustomer,colPartNo,colPartName,colProcess].includes(-1)) {
+            throw new Error(
+                "หัวคอลัมน์ไม่ครบ ต้องมี CUSTOMER, Part No, Part Name และ PROCESS"
+            );
+        }
+
+        let lastCustomer = "";
+        let lastPartNo = "";
+        let lastPartName = "";
+
+        const rows = [];
+
+        // อ่านตามลำดับแถว Excel และเติมข้อมูลเซลล์ที่ Merge
+        for (let i = 1; i < matrix.length; i++) {
+            const row = matrix[i];
+
+            const customerCell = cleanValue(row[colCustomer]);
+            const partNoCell = cleanValue(row[colPartNo]);
+            const partNameCell = cleanValue(row[colPartName]);
+            const processCell = cleanValue(row[colProcess]);
+
+            if (customerCell) lastCustomer = customerCell;
+            if (partNoCell) lastPartNo = partNoCell;
+            if (partNameCell) lastPartName = partNameCell;
+
+            if (!processCell) continue;
+
+            if (!lastCustomer || !lastPartNo) {
+                throw new Error(
+                    `แถว Excel ${i+1}: ไม่พบ CUSTOMER หรือ PART NO`
+                );
+            }
+
+            rows.push({
+                customer: lastCustomer,
+                part_no: lastPartNo,
+                part_name: lastPartName,
+                process_name: processCell,
+                excel_row: i+1
+            });
+        }
+
+        if (!rows.length) {
+            throw new Error("ไม่พบรายการ PROCESS ในไฟล์");
+        }
+
+        buildGroups(rows);
+        renderPreview(file.name);
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message);
+    }
+});
+
+// ==========================================
+// GROUP PARTS AND PROCESS
+// ==========================================
+
+function buildGroups(rows) {
+    const map = new Map();
+    const groups = [];
+
+    rows.forEach(row => {
+        const key = makePartKey(row.customer, row.part_no);
+
+        let group = map.get(key);
+
+        if (!group) {
+            group = {
+                customer: row.customer,
+                part_no: row.part_no,
+                part_name: row.part_name,
+                sort_order: groups.length + 1,
+                processes: []
+            };
+
+            map.set(key, group);
+            groups.push(group);
+
+        } else if (
+            row.part_name &&
+            group.part_name &&
+            row.part_name !== group.part_name
+        ) {
+            throw new Error(
+                `PART ${row.part_no} มี PART NAME ไม่ตรงกัน กรุณาตรวจสอบ Excel`
+            );
+
+        } else if (!group.part_name && row.part_name) {
+            group.part_name = row.part_name;
+        }
+
+        // ไม่ตัด PROCESS ซ้ำ เพราะชื่อซ้ำอาจเป็นคนละลำดับงาน
+        group.processes.push({
+            process_order: group.processes.length + 1,
+            process_name: row.process_name,
+            excel_row: row.excel_row
+        });
+    });
+
+    partGroups = groups;
+    totalProcesses = rows.length;
+
+    previewProcessRows = [];
+
+    groups.forEach(group => {
+        group.processes.forEach(process => {
+            previewProcessRows.push({
+                customer: group.customer,
+                part_no: group.part_no,
+                part_name: group.part_name,
+                process_name: process.process_name
+            });
+        });
+    });
+}
+
+// ==========================================
+// PREVIEW
+// ==========================================
+
+function renderPreview(fileName) {
+    $("previewSection").classList.remove("hidden");
+    $("importSection").classList.add("hidden");
+    $("resultSection").classList.add("hidden");
+
+    $("partCount").textContent = partGroups.length.toLocaleString();
+    $("processCount").textContent = totalProcesses.toLocaleString();
+
+    // จำนวน QR สูงสุดที่อาจเพิ่ม หากทุก PROCESS เป็นรายการใหม่
+    $("qrCount").textContent = (totalProcesses * 3).toLocaleString();
+
+    const body = $("previewBody");
+    body.innerHTML = "";
+
+    previewProcessRows.slice(0, 100).forEach((row,index) => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td>${index+1}</td>
+            <td>${escapeHTML(row.customer)}</td>
+            <td>${escapeHTML(row.part_no)}</td>
+            <td>${escapeHTML(row.part_name)}</td>
+            <td>${escapeHTML(row.process_name)}</td>
+        `;
+
+        body.appendChild(tr);
+    });
+
+    $("previewMore").textContent =
+        previewProcessRows.length > 100
+        ? `แสดง 100 รายการแรก จากทั้งหมด ${previewProcessRows.length.toLocaleString()} PROCESS`
+        : `ไฟล์: ${fileName} — แสดงครบทุก PROCESS`;
+
+    showStatus(
+        "previewStatus",
+        `ตรวจพบ ${partGroups.length} PART และ ${totalProcesses} PROCESS\n` +
+        `ระบบจะรักษาลำดับตาม Excel และตรวจสอบข้อมูลเดิมในฐานข้อมูลก่อนบันทึก`,
+        "ok"
+    );
+
+    $("importBtn").disabled = false;
+}
+
+// ==========================================
+// LOAD ALL DATABASE ROWS
+// รองรับข้อมูลเกิน 1,000 แถวด้วย Pagination
+// ==========================================
+
+async function loadAllRows(table, columns) {
+    const allRows = [];
+    const pageSize = 1000;
+
+    for (let start = 0; ; start += pageSize) {
+        const end = start + pageSize - 1;
+
+        const { data, error } = await db
+            .from(table)
+            .select(columns)
+            .order("id", { ascending: true })
+            .range(start, end);
+
+        if (error) {
+            throw new Error(
+                `อ่านข้อมูล ${table} ไม่สำเร็จ: ${error.message}`
+            );
+        }
+
+        allRows.push(...(data || []));
+
+        if (!data || data.length < pageSize) break;
+    }
+
+    return allRows;
+}
+
+// ==========================================
+// VALIDATE DATABASE BEFORE IMPORT
+// ตรวจสอบทั้งหมดก่อนเริ่มเขียนข้อมูล
+// ==========================================
+
+async function validateDatabase() {
+    showStatus(
+        "importStatus",
+        "กำลังอ่านข้อมูลเดิมจาก Supabase...\nกรุณารอสักครู่"
+    );
+
+    const [existingParts, existingProcesses] = await Promise.all([
+        loadAllRows(
+            "tnc_parts",
+            "id,customer,part_no,part_name,sort_order,active"
+        ),
+        loadAllRows(
+            "tnc_processes",
+            "id,part_id,process_order,process_name,active"
+        )
+    ]);
+
+    const partMap = new Map();
+    const processMap = new Map();
+
+    existingParts.forEach(part => {
+        partMap.set(
+            makePartKey(part.customer, part.part_no),
+            part
+        );
+    });
+
+    existingProcesses.forEach(process => {
+        processMap.set(
+            `${process.part_id}:${process.process_order}`,
+            process
+        );
+    });
+
+    const conflicts = [];
+    const plan = [];
+
+    let existingPartCount = 0;
+    let newPartCount = 0;
+    let existingProcessCount = 0;
+    let newProcessCount = 0;
+    let inactiveCount = 0;
+    let extraProcessCount = 0;
+
+    for (const group of partGroups) {
+        const key = makePartKey(group.customer, group.part_no);
+        const existingPart = partMap.get(key);
+
+        let partId = null;
+        let isNewPart = false;
+
+        if (existingPart) {
+            partId = existingPart.id;
+            existingPartCount++;
+
+            const oldName = cleanValue(existingPart.part_name);
+            const newName = cleanValue(group.part_name);
+
+            if (oldName && newName && oldName !== newName) {
+                conflicts.push(
+                    `PART ${group.part_no}: PART NAME ใน Excel คือ "${newName}" แต่ในฐานข้อมูลคือ "${oldName}"`
+                );
+            }
+
+            if (existingPart.active === false) {
+                inactiveCount++;
+            }
+
+        } else {
+            isNewPart = true;
+            newPartCount++;
+        }
+
+        const processPlan = [];
+
+        for (const process of group.processes) {
+            if (isNewPart) {
+                processPlan.push({
+                    ...process,
+                    isNew: true
+                });
+
+                newProcessCount++;
+                continue;
+            }
+
+            const processKey = `${partId}:${process.process_order}`;
+            const existingProcess = processMap.get(processKey);
+
+            if (existingProcess) {
+                const oldName = cleanValue(existingProcess.process_name);
+                const newName = cleanValue(process.process_name);
+
+                if (oldName !== newName) {
+                    conflicts.push(
+                        `PART ${group.part_no} / PROCESS ลำดับ ${process.process_order}: Excel คือ "${newName}" แต่ฐานข้อมูลคือ "${oldName}"`
+                    );
+                } else {
+                    existingProcessCount++;
+
+                    if (existingProcess.active === false) {
+                        inactiveCount++;
+                    }
+
+                    processPlan.push({
+                        ...process,
+                        isNew: false,
+                        existingId: existingProcess.id
+                    });
+                }
+
+            } else {
+                processPlan.push({
+                    ...process,
+                    isNew: true
+                });
+
+                newProcessCount++;
+            }
+        }
+
+        if (!isNewPart) {
+            const excelOrders = new Set(
+                group.processes.map(p => p.process_order)
+            );
+
+            existingProcesses.forEach(existing => {
+                if (
+                    existing.part_id === partId &&
+                    !excelOrders.has(existing.process_order)
+                ) {
+                    extraProcessCount++;
+                }
+            });
+        }
+
+        plan.push({
+            group,
+            partId,
+            isNewPart,
+            processes: processPlan
+        });
+    }
+
+    if (conflicts.length) {
+        const message =
+            "พบข้อมูลไม่ตรงกับฐานข้อมูล จึงหยุดก่อนบันทึก\n\n" +
+            conflicts.slice(0, 30).join("\n") +
+            (conflicts.length > 30
+                ? `\n... และอีก ${conflicts.length - 30} รายการ`
+                : "");
+
+        throw new Error(message);
+    }
+
+    return {
+        plan,
+        existingPartCount,
+        newPartCount,
+        existingProcessCount,
+        newProcessCount,
+        inactiveCount,
+        extraProcessCount
+    };
+}
+
+// ==========================================
+// INSERT IN BATCHES
+// ==========================================
+
+async function insertInBatches(table, rows, batchSize = 100) {
+    const inserted = [];
+
+    for (let i = 0; i < rows.length; i += batchSize) {
+        const batch = rows.slice(i, i + batchSize);
+
+        const { data, error } = await db
+            .from(table)
+            .insert(batch)
+            .select("*");
+
+        if (error) {
+            throw new Error(
+                `บันทึก ${table} ไม่สำเร็จ: ${error.message}`
+            );
+        }
+
+        inserted.push(...(data || []));
+    }
+
+    return inserted;
+}
+
+// ==========================================
+// IMPORT TO SUPABASE
+// เพิ่มเฉพาะข้อมูลที่ไม่มีอยู่แล้ว
+// ไม่ UPSERT PROCESS เดิม
+// ==========================================
+
+$("importBtn").addEventListener("click", async () => {
+    if (!partGroups.length) return;
+
+    if (!confirm(
+        `ยืนยันตรวจสอบและนำเข้าข้อมูล?\n\n` +
+        `PART ใน Excel: ${partGroups.length}\n` +
+        `PROCESS ใน Excel: ${totalProcesses}\n\n` +
+        `ระบบจะเพิ่มเฉพาะรายการใหม่\n` +
+        `จะไม่เขียนทับหรือลบ PROCESS เดิม`
+    )) return;
+
+    $("importBtn").disabled = true;
+    $("cancelBtn").disabled = true;
+    $("excelFile").disabled = true;
+
+    $("importSection").classList.remove("hidden");
+    $("resultSection").classList.add("hidden");
+
+    updateProgress(0);
+
+    let completedParts = 0;
+    let completedProcesses = 0;
+    let createdQR = 0;
+    let validation = null;
+
+    try {
+        // ขั้นที่ 1: ตรวจสอบข้อมูลทั้งหมดก่อน
+        validation = await validateDatabase();
+
+        showStatus(
+            "importStatus",
+            "ตรวจสอบฐานข้อมูลเรียบร้อย\n" +
+            `PART เดิม: ${validation.existingPartCount}\n` +
+            `PART ใหม่: ${validation.newPartCount}\n` +
+            `PROCESS เดิม: ${validation.existingProcessCount}\n` +
+            `PROCESS ใหม่: ${validation.newProcessCount}\n\n` +
+            "กำลังเริ่มบันทึกข้อมูล..."
+        );
+
+        await sleepFrame();
+
+        // ขั้นที่ 2: เพิ่ม PART ใหม่เท่านั้น
+        const newPartPayloads = validation.plan
+            .filter(item => item.isNewPart)
+            .map(item => ({
+                customer: item.group.customer,
+                part_no: item.group.part_no,
+                part_name: item.group.part_name || null,
+                sort_order: item.group.sort_order,
+                active: true
+            }));
+
+        const insertedParts = await insertInBatches(
+            "tnc_parts",
+            newPartPayloads,
+            100
+        );
+
+        const insertedPartMap = new Map();
+
+        insertedParts.forEach(part => {
+            insertedPartMap.set(
+                makePartKey(part.customer, part.part_no),
+                part.id
+            );
+        });
+
+        completedParts = insertedParts.length;
+
+        // ขั้นที่ 3: เตรียม PROCESS ใหม่เท่านั้น
+        const newProcessPayloads = [];
+
+        for (const item of validation.plan) {
+            let partId = item.partId;
+
+            if (item.isNewPart) {
+                partId = insertedPartMap.get(
+                    makePartKey(
+                        item.group.customer,
+                        item.group.part_no
+                    )
+                );
+
+                if (!partId) {
+                    throw new Error(
+                        `ไม่พบ ID ของ PART ${item.group.part_no} หลังบันทึก`
+                    );
+                }
+            }
+
+            for (const process of item.processes) {
+                if (!process.isNew) continue;
+
+                newProcessPayloads.push({
+                    part_id: partId,
+                    process_order: process.process_order,
+                    process_name: process.process_name,
+                    active: true
+                });
+            }
+        }
+
+        // ขั้นที่ 4: เพิ่ม PROCESS ใหม่
+        const insertedProcesses = await insertInBatches(
+            "tnc_processes",
+            newProcessPayloads,
+            200
+        );
+
+        completedProcesses = insertedProcesses.length;
+
+        // Trigger สร้าง QR 3 ประเภทให้ PROCESS ใหม่
+        createdQR = completedProcesses * 3;
+
+        updateProgress(100);
+
+        // ขั้นที่ 5: สรุปผล
+        showStatus(
+            "importStatus",
+            "นำเข้าข้อมูลเสร็จสมบูรณ์",
+            "ok"
+        );
+
+        $("resultSection").classList.remove("hidden");
+
+        let resultMessage =
+            "นำเข้าข้อมูลสำเร็จ\n\n" +
+            `PART ใหม่: ${completedParts}\n` +
+            `PROCESS ใหม่: ${completedProcesses}\n` +
+            `QR ที่ Trigger ควรสร้าง: ${createdQR}\n\n` +
+            "ข้อมูลเดิมไม่ได้ถูกเขียนทับหรือลบ";
+
+        if (validation.extraProcessCount > 0) {
+            resultMessage +=
+                `\n\nหมายเหตุ: มี PROCESS เดิมอีก ${validation.extraProcessCount} รายการ ` +
+                "ที่ไม่มีใน Excel ระบบเก็บรายการเหล่านั้นไว้ ไม่ได้ลบ";
+        }
+
+        if (validation.inactiveCount > 0) {
+            resultMessage +=
+                `\nพบข้อมูลเดิมที่ปิดใช้งานอยู่ ${validation.inactiveCount} รายการ ระบบไม่ได้เปิดใช้งานให้อัตโนมัติ`;
+        }
+
+        showStatus(
+            "resultStatus",
+            resultMessage,
+            "ok"
+        );
+
+        $("resultParts").textContent =
+            completedParts.toLocaleString();
+
+        $("resultProcesses").textContent =
+            completedProcesses.toLocaleString();
+
+        $("resultQR").textContent =
+            createdQR.toLocaleString();
+
+    } catch (error) {
+        console.error(error);
+
+        showStatus(
+            "importStatus",
+            "เกิดข้อผิดพลาด:\n" + error.message +
+            "\n\nหากเกิดข้อผิดพลาดระหว่างบันทึก ข้อมูลที่บันทึกสำเร็จก่อนหน้าอาจยังคงอยู่ในฐานข้อมูล",
+            "error"
+        );
+
+        $("resultSection").classList.remove("hidden");
+
+        showStatus(
+            "resultStatus",
+            "การนำเข้าไม่สมบูรณ์\nกรุณาตรวจสอบข้อความผิดพลาดก่อนลองใหม่",
+            "error"
+        );
+
+        $("resultParts").textContent =
+            completedParts.toLocaleString();
+
+        $("resultProcesses").textContent =
+            completedProcesses.toLocaleString();
+
+        $("resultQR").textContent =
+            createdQR.toLocaleString();
+
+        $("importBtn").disabled = false;
+        $("cancelBtn").disabled = false;
+        $("excelFile").disabled = false;
+    }
+});
+
+// ==========================================
+// CANCEL / RESET
+// ==========================================
+
+$("cancelBtn").addEventListener("click", () => {
+    if (!confirm("ต้องการยกเลิกและเลือกไฟล์ใหม่หรือไม่?")) return;
+    location.reload();
+});
+
+</script>
+</body>
+</html>
