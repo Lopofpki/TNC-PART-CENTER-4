@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spare Parts</title>
 
-<!-- ใช้ Supabase Client กลางของ TNC -->
+<!-- โหลด Supabase CDN ก่อน แล้วจึงโหลด TNC Client กลาง -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/js/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1689,7 +1690,7 @@ $('importMasterFile').addEventListener('change',e=>{
 async function init(){
   if(!db){
     showStatus(
-      'ไม่พบ TNC Supabase Client กรุณาตรวจสอบตำแหน่งไฟล์ ../Assets/js/supabase.js และตรวจสอบว่า window.TNC.db ถูกสร้างแล้ว',
+      'ไม่พบ TNC Supabase Client กรุณาตรวจสอบ ../assets/js/supabase.js และลำดับการโหลด Supabase CDN',
       'error'
     );
 
