@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173653">
+<title>Dashboard | TNC PART CENTER</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/supabase.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#26384a;font-family:Arial,Tahoma,sans-serif}
+header{background:linear-gradient(115deg,#173653,#24577d);color:white;padding:22px}
+.wrap{max-width:1400px;margin:auto}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}.sub{font-size:12px;color:#d4e2ee;margin-top:5px}
+main{max-width:1400px;margin:auto;padding:22px 16px 45px}
+.hero{background:linear-gradient(115deg,#214d70,#2878bd);color:white;padding:25px;border-radius:14px;margin-bottom:20px}
+.hero h2{margin:0 0 7px;font-size:25px}.hero p{margin:0;color:#e0effb;font-size:13px}
+#connection{font-size:12px;margin-top:12px;color:#e6f4ff}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.card{background:white;border:1px solid #dce5ee;border-radius:12px;padding:17px;box-shadow:0 7px 22px #1736530b}
+.label{font-size:12px;color:#7b8b9b}.value{font-size:29px;font-weight:800;color:#173653;margin-top:8px}
+h3{font-size:15px;color:#173653;margin:25px 0 12px}
+.links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.linkcard{display:flex;flex-direction:column;min-height:150px;gap:9px}
+.linkcard b{font-size:15px;color:#173653}.linkcard p{font-size:12px;line-height:1.6;color:#7b8b9b;margin:0}
+a.btn{display:inline-block;margin-top:auto;text-decoration:none;text-align:center;background:#2878bd;color:white;padding:10px 12px;border-radius:8px;font-size:12px;font-weight:700}
+a.btn:hover{filter:brightness(.95)}.note{font-size:11px;color:#8795a5;margin-top:18px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.links{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){main{padding:14px 10px}.links{grid-template-columns:1fr}.hero{padding:19px}.hero h2{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div><h1>TNC PART CENTER</h1><div class="sub">Maintenance Management Dashboard</div></div>
+  <a class="btn" href="index.html">กลับหน้าหลัก</a>
+</div></header>
+<main>
+<section class="hero">
+  <h2>Dashboard ภาพรวมระบบ</h2>
+  <p>ภาพรวมข้อมูล PART, PROCESS, QR และ Spare Parts</p>
+  <div id="connection">กำลังเชื่อมต่อฐานข้อมูล...</div>
+</section>
+<section class="grid">
+  <div class="card"><div class="label">PART MASTER</div><div class="value" id="parts">-</div></div>
+  <div class="card"><div class="label">PROCESS</div><div class="value" id="processes">-</div></div>
+  <div class="card"><div class="label">QR CODES</div><div class="value" id="qrs">-</div></div>
+  <div class="card"><div class="label">SPARE PART MASTER</div><div class="value" id="spares">-</div></div>
+</section>
+<h3>MASTER DATA</h3>
+<section class="links">
+  <article class="card linkcard"><b>PART MASTER</b><p>ข้อมูลหลักของ CUSTOMER และ PART NO</p><a class="btn" href="part-master.html">เปิด PART MASTER</a></article>
+  <article class="card linkcard"><b>IMPORT EXCEL</b><p>นำเข้าข้อมูล PART และ PROCESS</p><a class="btn" href="import-excel.html">เปิด IMPORT</a></article>
+  <article class="card linkcard"><b>QR GENERATOR</b><p>สร้าง QR Code กลางของระบบ</p><a class="btn" href="qr-generator.html">เปิด QR GENERATOR</a></article>
+</section>
+<h3>MAINTENANCE</h3>
+<section class="links">
+  <article class="card linkcard"><b>DAILY REPORT</b><p>บันทึกงานซ่อมและดูประวัติรายงาน</p><a class="btn" href="report/daily-report.html">เปิด DAILY REPORT</a></article>
+  <article class="card linkcard"><b>REPORT HISTORY</b><p>ประวัติการบันทึกงานซ่อม</p><a class="btn" href="report/history.html">เปิด REPORT HISTORY</a></article>
+  <article class="card linkcard"><b>PM CHECK</b><p>ตรวจสอบสภาพแม่พิมพ์</p><a class="btn" href="pm/pm-check.html">เปิด PM CHECK</a></article>
+  <article class="card linkcard"><b>PM DASHBOARD</b><p>ภาพรวมงาน PM</p><a class="btn" href="pm/pm-dashboard.html">เปิด PM DASHBOARD</a></article>
+  <article class="card linkcard"><b>MOLD HISTORY</b><p>ประวัติการตรวจสอบแม่พิมพ์</p><a class="btn" href="pm/mold-history.html">เปิด MOLD HISTORY</a></article>
+  <article class="card linkcard"><b>SPARE PARTS</b><p>ควบคุมสต็อกอะไหล่และบันทึก IN/OUT</p><a class="btn" href="spare/spare-parts.html">เปิด SPARE PARTS</a></article>
+  <article class="card linkcard"><b>SPARE HISTORY</b><p>ดูประวัติรับเข้าและเบิกออก</p><a class="btn" href="spare/spare-history.html">เปิด SPARE HISTORY</a></article>
+</section>
+<div class="note">TNC PART CENTER · Maintenance Department</div>
+</main>
+<script>
+"use strict";
+const fmt=n=>Number(n||0).toLocaleString("en-US");
+async function countRows(table,id,activeOnly=true){
+  let q=window.TNC.db.from(table).select("id",{count:"exact",head:true});
+  if(activeOnly) q=q.eq("active",true);
+  const {count,error}=await q;
+  if(error) throw new Error(table+": "+error.message);
+  document.getElementById(id).textContent=fmt(count);
+}
+async function init(){
+  const el=document.getElementById("connection");
+  if(!window.TNC?.db){el.textContent="ไม่พบ Supabase Client: ตรวจสอบ assets/js/supabase.js";return;}
+  const tasks=[
+    countRows("tnc_parts","parts"),
+    countRows("tnc_processes","processes"),
+    countRows("tnc_qr_codes","qrs"),
+    countRows("spare_parts_master","spares",false)
+  ];
+  const results=await Promise.allSettled(tasks);
+  const failed=results.filter(x=>x.status==="rejected");
+  el.textContent=failed.length
+    ? "เชื่อมต่อแล้ว แต่บางตารางอ่านไม่ได้: "+failed.map(x=>x.reason.message).join(" | ")
+    : "เชื่อมต่อ Supabase สำเร็จ";
+}
+document.addEventListener("DOMContentLoaded",init);
+</script>
+</body>
+</html>
